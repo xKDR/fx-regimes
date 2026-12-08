@@ -1,1 +1,4 @@
-Sitemap: https://xKDR.github.io/emde-website/sitemap.xml
+User-agent: *
+Allow: /
+
+Sitemap: https://xkdr.github.io/fx-regimes/sitemap.xml

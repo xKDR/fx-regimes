@@ -50,6 +50,7 @@ div.csl-indent {
 <script src="site_libs/quarto-search/fuse.min.js"></script>
 <script src="site_libs/quarto-search/quarto-search.js"></script>
 <meta name="quarto:offset" content="./">
+<link href="./XKDRORGFILES/favicon.png" rel="icon" type="image/png">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
@@ -59,7 +60,7 @@ div.csl-indent {
 <link href="site_libs/quarto-html/quarto-syntax-highlighting-0815c480559380816a4d1ea211a47e91.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-ed16679b78790d38a8fb507517c22ef8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-c04ced5ee419c7d0817980b9269da69d.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -87,6 +88,9 @@ div.csl-indent {
     "search-label": "Search"
   }
 }</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&amp;family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&amp;display=swap" rel="stylesheet">
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
   <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
@@ -548,6 +552,12 @@ window.Quarto = {
 <section id="introduction" class="level2">
 <h2 class="anchored" data-anchor-id="introduction">Introduction</h2>
 <p>The exchange rate is one of the most important prices in an economy. It acts as an automatic stabiliser and affects all aspects of finance, from trade to foreign flows. Macro traders, central bankers and other finance professionals are therefore interested in the de facto exchange rate decisions of central banks, which can differ from the regime a country announces <span class="citation" data-cites="calvo2002fear ilzetzki2022rethinking">(<a href="#ref-calvo2002fear" role="doc-biblioref">Calvo and Reinhart 2002</a>; <a href="#ref-ilzetzki2022rethinking" role="doc-biblioref">Ilzetzki, Reinhart, and Rogoff 2022</a>)</span>.</p>
+<p>This site estimates those decisions for the currencies of emerging market and developing economies. For each currency it asks three questions. Which major currencies does it track, and in what proportions? When did that basket change? Is it changing now?</p>
+</section>
+<section id="what-the-site-reports" class="level2">
+<h2 class="anchored" data-anchor-id="what-the-site-reports">What the site reports</h2>
+<p>Every currency carries a status. <em>New regime</em> means the online filter has called a change in the basket within the past six months. <em>Change likely</em> means the probability of a change is high but has not yet crossed the alert rule. <em>Variance change</em> means the basket is unchanged but the width of the band around it has moved. <em>Stable</em> means neither detector has fired. <em>Data ended</em> marks a currency whose BIS series has stopped, so it is no longer monitored.</p>
+<p>Each country page gives the current basket weights and <span class="math inline">\(R^2\)</span>, the dated regimes with their dates and coefficients, the online probability of a change at several horizons, and the underlying tables as CSV. The <a href="./index.html">home page</a> ranks every currency by status and draws the dated regimes on a timeline. Two feeds carry the output: the <a href="feeds/alerts.xml">alerts feed</a> for calls made in real time, and the <a href="feeds/revisions.xml">revisions feed</a> for retrospective changes to the dating. <a href="./subscribe.html">Subscribe</a> explains how to receive either by email.</p>
 </section>
 <section id="methodology" class="level2">
 <h2 class="anchored" data-anchor-id="methodology">Methodology</h2>
@@ -564,6 +574,23 @@ window.Quarto = {
 <h3 class="anchored" data-anchor-id="detecting-a-new-regime-online">Detecting a new regime online</h3>
 <p>Dating is retrospective: it places breaks where they most probably were, given everything observed since. The online filter is prospective: each week it gives the probability that the regime in force has ended, using only the data to that week, so what it reports is never revised. The <a href="./methods.html">methodology</a> page sets out both procedures and the alert rule. Every country page lets you download the dated-regime table and the filter output, and the repository holds the code that produced them, so each result can be reproduced. Earlier applications of this approach to the role of the renminbi as an anchor currency include <span class="citation" data-cites="balasubramaniam2011yuan">Balasubramaniam, Patnaik, and Shah (<a href="#ref-balasubramaniam2011yuan" role="doc-biblioref">2011</a>)</span> and <span class="citation" data-cites="balasubramaniam2020">Hari Kumar et al. (<a href="#ref-balasubramaniam2020" role="doc-biblioref">2020</a>)</span>.</p>
 </section>
+</section>
+<section id="data" class="level2">
+<h2 class="anchored" data-anchor-id="data">Data</h2>
+<p>The inputs are the BIS bilateral exchange rates against the US dollar, sampled weekly. A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.</p>
+<p>The two download buttons on every page package the output. <em>Download dataset</em> gives the status table, the dated regimes and a manifest. <em>Download code</em> gives a self-contained bundle for one currency: its inputs, the settings used, a reproduction script and the expected output. The bundles are generated at render time, so they always match the page they sit on.</p>
+</section>
+<section id="code" class="level2">
+<h2 class="anchored" data-anchor-id="code">Code</h2>
+<p>The site is built with Julia, which downloads the data and runs the dating and the online filter, and R, which reads the database and draws the pages. The dating is implemented in <a href="https://github.com/xKDR/FXRegime.jl"><code>FXRegime.jl</code></a>. The source for the site, including the configuration that determines which currencies are covered and how the detectors are tuned, is at <a href="https://github.com/xKDR/fx-regimes"><code>xKDR/fx-regimes</code></a>. Corrections and comments are welcome in the <a href="https://github.com/xKDR/fx-regimes/issues">issue tracker</a>.</p>
+</section>
+<section id="citing" class="level2">
+<h2 class="anchored" data-anchor-id="citing">Citing</h2>
+<p>If you use the dated regimes, cite the site:</p>
+<blockquote class="blockquote">
+<p>XKDR Forum. 2026. <em>Exchange rate regimes</em>. https://xkdr.github.io/fx-regimes/.</p>
+</blockquote>
+<p>The dating follows <span class="citation" data-cites="zeileis2010testing">Zeileis, Shah, and Patnaik (<a href="#ref-zeileis2010testing" role="doc-biblioref">2010</a>)</span> and <span class="citation" data-cites="bai1998estimating">Bai and Perron (<a href="#ref-bai1998estimating" role="doc-biblioref">1998</a>)</span>; the alert rule and the variance detector are described on the <a href="./methods.html">methodology</a> page.</p>
 </section>
 <section id="contributors" class="level2">
 <h2 class="anchored" data-anchor-id="contributors">Contributors</h2>
@@ -699,7 +726,7 @@ Zeileis, Achim, Ajay Shah, and Ila Patnaik. 2007. <span>“Exchange Rate Regime 
     }
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp('/' + window.location.host + '/');
+        var filterRegex = new RegExp("https:\/\/xkdr\.github\.io\/fx-regimes\/");
       var isInternal = (href) => {
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
@@ -1030,13 +1057,17 @@ Zeileis, Achim, Ajay Shah, and Ila Patnaik. 2007. <span>“Exchange Rate Regime 
 <footer class="footer">
   <div class="nav-footer">
     <div class="nav-footer-left">
-<p>XKDR Forum.</p>
+<p><strong>XKDR Forum.</strong> De facto exchange rate regimes for emerging-market currencies, dated with hindsight and watched week by week.</p>
 </div>   
     <div class="nav-footer-center">
       &nbsp;
     </div>
     <div class="nav-footer-right">
-<p><a href="feeds/alerts.xml">Alerts feed</a> · <a href="feeds/revisions.xml">Revisions feed</a></p>
+<p><a href="./feeds/alerts.xml">Alerts feed</a><br>
+<a href="./feeds/revisions.xml">Revisions feed</a><br>
+<a href="./methods.html">Methodology</a><br>
+<a href="./about.html">About</a><br>
+<a href="https://github.com/xKDR/fx-regimes">Source</a></p>
 </div>
   </div>
 </footer>
