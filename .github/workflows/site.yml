@@ -1,0 +1,94 @@
+name: site
+
+# Render and deploy the site when its source changes. This is the lightweight
+# counterpart to `update.yml`: it restores the current build database (the Quarto
+# pages read it), renders the committed sources, and deploys. It does not poll BIS,
+# run the Julia build, or commit generated files.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # Pages, layout and styling.
+      - "**/*.qmd"
+      - "_quarto.yml"
+      - "_sidebar.yml"
+      - "styles.css"
+      - "config.yml"
+      - "*.bib"
+      - "renv.lock"
+      - ".Rprofile"
+      - "R/**"
+      - "templates/**"
+      - "XKDRORGFILES/**"
+      # Feeds and download resources served by the site.
+      - "feeds/**"
+      - "countries/**"
+      - "robots.txt"
+      - "err_regimes_all.csv"
+      - "err_status.csv"
+      - "err_data.zip"
+      - "err_code.zip"
+  workflow_dispatch:
+
+# Shares a group with `update.yml`, so a source deploy and the daily data deploy
+# never publish at the same time.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read    # reading the `state` release
+  pages: write
+  id-token: write
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  render:
+    # The daily update already renders and deploys before committing its generated
+    # files. Skip that follow-up push so it does not deploy the site twice.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      # The pages are queries against data/err.sqlite, which is not in git. The
+      # `state` release is written after every successful data update, so it matches
+      # the generated files committed alongside this push.
+      - name: Restore the build database
+        run: |
+          mkdir -p /tmp/state
+          gh release download state --pattern err.sqlite.gz --dir /tmp/state --clobber
+          gunzip -c /tmp/state/err.sqlite.gz > data/err.sqlite
+          test -s data/err.sqlite || {
+            echo "::error::data/err.sqlite could not be restored from the state release."
+            exit 1
+          }
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: "4.6.2"
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-renv@v2
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: "1.7.29"
+
+      - name: Render
+        run: quarto render
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v4

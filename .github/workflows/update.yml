@@ -18,8 +18,10 @@ on:
         type: boolean
         default: false
 
+# Shares the `pages` group with site.yml, so a data update and a source deploy
+# never publish at the same time.
 concurrency:
-  group: update
+  group: pages
   cancel-in-progress: false
 
 permissions:
