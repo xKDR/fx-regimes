@@ -29,7 +29,7 @@ bis:
 
 # Page toolbar: the next update shown on every page is the build date plus this many days.
 updates:
-  cadence_days: 14
+  cadence_days: 7
 
 # Countries. `code` is the BIS reference area (ISO2C), `iso3` the page folder, `ccy` the
 # currency explained, `name` and `region` the labels on the home page and in the sidebar.

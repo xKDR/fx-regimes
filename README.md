@@ -11,7 +11,7 @@ that returns the same break dates and coefficients and is much faster.
 
 ## Building the site
 
-The site is rebuilt automatically. `.github/workflows/update.yml` asks BIS once a day whether
+The site is rebuilt automatically. `.github/workflows/update.yml` asks BIS once a week whether
 the data changed and stops without touching the site when they did not. A push to `main` that
 changes the site sources instead runs `.github/workflows/site.yml`, which restores the existing
 database, renders and deploys without polling BIS. The commands below are for a local build or
@@ -111,15 +111,14 @@ CSV, written next to the page at render time.
 
 ## Automated updates
 
-`.github/workflows/update.yml` runs once a day at 20:37 UTC and can be started by hand from the
-Actions tab. It first calls `julia/check_bis.jl`:
+`.github/workflows/update.yml` runs once a week, on Thursday at 20:37 UTC, after the BIS
+release that day (BIS publishes the bilateral exchange rates on Thursdays, 10:00 GMT), and can
+be started by hand from the Actions tab. It first calls `julia/check_bis.jl`:
 
-- The cheap probe asks BIS for the latest observation of every series in one request. If no
-  configured area has a newer date than `data/bis_state.json` records, the run ends in about a
-  minute.
-- On a Monday, and whenever the probe sees a newer date, it downloads every series and compares
-  a SHA-256 hash of all `(area, date, value)` rows. The hash also catches revisions to older
-  observations, which a date probe cannot see.
+- It downloads every series and compares a SHA-256 hash of all `(area, date, value)` rows with
+  `data/bis_state.json`. The hash catches both new observations and revisions to older ones,
+  which a date probe cannot see. A run with nothing new ends in a couple of minutes without
+  touching the site.
 - If the hash changed, the workflow rebuilds the database and the pages, deploys, and only then
   saves the new state and commits the regenerated country pages and feeds back to `main`.
 
@@ -133,8 +132,9 @@ older `err.sqlite` before re-enabling the schedule.
 
 To be told when the workflow stops running, create a check at healthchecks.io and store its
 ping URL as the repository secret `HEALTHCHECK_URL`. The workflow pings it after every
-successful run, including unchanged days; a missing ping sends an email. Failures also open or
-update a GitHub issue titled "Scheduled update failed".
+successful run, including weeks with no new data; set the check's period to 8 days, because the
+pings are a week apart. A missing ping sends an email. Failures also open or update a GitHub
+issue titled "Scheduled update failed".
 
 ## Publishing
 

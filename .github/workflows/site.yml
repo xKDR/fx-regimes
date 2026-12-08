@@ -31,7 +31,7 @@ on:
       - "err_code.zip"
   workflow_dispatch:
 
-# Shares a group with `update.yml`, so a source deploy and the daily data deploy
+# Shares a group with `update.yml`, so a source deploy and the weekly data deploy
 # never publish at the same time.
 concurrency:
   group: pages
@@ -48,7 +48,7 @@ env:
 
 jobs:
   render:
-    # The daily update already renders and deploys before committing its generated
+    # The weekly update already renders and deploys before committing its generated
     # files. Skip that follow-up push so it does not deploy the site twice.
     if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest

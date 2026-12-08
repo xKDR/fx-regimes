@@ -1,20 +1,17 @@
 name: update
 
-# Poll BIS once a day. BIS cannot call GitHub, so the workflow asks whether the data
-# changed and only then rebuilds. A full fingerprint check runs on Mondays to catch
-# revisions to older observations, which the cheap probe cannot see.
+# Poll BIS once a week. BIS cannot call GitHub, so the workflow asks whether the data
+# changed and only then rebuilds. BIS publishes the bilateral exchange rates weekly, on
+# Thursdays at 10:00 GMT, so the run is on Thursday evening. Every run downloads every
+# series and compares a fingerprint, which also catches revisions to older observations.
 
 on:
   schedule:
-    - cron: "37 20 * * *"   # 20:37 UTC, after any same-day release
+    - cron: "37 20 * * 4"   # Thursday 20:37 UTC, after the 10:00 GMT BIS release
   workflow_dispatch:
     inputs:
       force:
         description: Rebuild even if the BIS data are unchanged
-        type: boolean
-        default: false
-      full:
-        description: Force the full download and hash check
         type: boolean
         default: false
 
@@ -58,10 +55,10 @@ jobs:
       - name: Check BIS
         id: check
         run: |
-          args=""
+          # Always the full check: only it sees revisions to older observations, and
+          # one download a week is what the old Monday-only full check did.
+          args="--full"
           [ "${{ inputs.force }}" = "true" ] && args="$args --force"
-          [ "${{ inputs.full }}" = "true" ] && args="$args --full"
-          [ "$(date -u +%u)" = "1" ] && args="$args --full"
           julia --project=julia julia/check_bis.jl $args
 
       - name: Nothing to do
