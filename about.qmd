@@ -25,7 +25,7 @@ Default settings used on this website:
 - weekly exchange rate returns, from the bilateral exchange rates published by the BIS [@bisdata];
 - numeraire: New Zealand dollar;
 - basket currencies: USD, JPY, EUR and GBP (a country's own currency is dropped from its basket);
-- minimum regime length of 26 weeks and at most 10 breaks, with the number of breaks chosen by BIC.
+- minimum regime length of 26 weeks and at most 40 breaks, with the number of breaks chosen by BIC.
 
 ### Detecting a new regime online
 

@@ -11,7 +11,7 @@ defaults:
   regressors: [USD, JPY, EUR, GBP]   # the country's own currency is dropped automatically
   frequency: weekly
   h: 26                      # minimum regime length (observations)
-  breaks: 10                 # maximum number of breaks searched
+  breaks: 40                 # maximum number of breaks searched (10 in Zeileis et al. 2010; at 10 the BIC was still falling for 14 currencies)
   ic: BIC                    # information criterion for choosing the number of breaks
 
 # BIS (WS_XRU) reference area for the numeraire and each regressor currency.
@@ -167,6 +167,27 @@ bocpd:
   status:
     recent_weeks: 26      # "New regime" / "Variance change" if an alert fired within this many weeks of the last observation
     stale_weeks: 52       # "Data ended" if a country's series stops this many weeks before the newest data
+
+# Daily rolling-window alarm, the alarm recommended by the lab (Balasubramaniam, Hande and Shah,
+# "Monitoring Exchange Rate Regimes in Real Time"). Each day the regression is re-estimated on the
+# last `window_weeks` of daily returns, standardised by a GARCH(1,1) fitted on the history (the
+# first `hist_weeks` of the dated regime in force), and its distance from the history fit is
+# compared with a threshold simulated for each currency: `reps` constant regimes from a GARCH(1,1)
+# with Student-t innovations fitted on the history, threshold = the (1 - alpha) quantile of the
+# largest distance over `horizon_weeks`. After `horizon_weeks` without an alarm the history is
+# renewed with the last `hist_weeks` and a new threshold is set. Exact pegs alarm on a departure
+# from the history basket of more than `peg_bp` per cent. Thresholds are cached in the database.
+rolling:
+  window_weeks: 26
+  hist_weeks: 52
+  horizon_weeks: 104
+  days_per_week: 5
+  reps: 1000
+  alpha: 0.05
+  block: 20
+  peg_tol: 1.0e-8
+  peg_bp: 0.01
+  seed: 20261201
 
 # Deployed address of the site, used for absolute links in the feeds.
 site_url: "https://xkdr.github.io/fx-regimes/"

@@ -17,7 +17,9 @@
 include(joinpath(@__DIR__, "common.jl"))
 include(joinpath(@__DIR__, "bocpd.jl"))
 include(joinpath(@__DIR__, "variance.jl"))
-using .BOCPD, .VarianceCUSUM
+include(joinpath(@__DIR__, "rolling.jl"))
+using .BOCPD, .VarianceCUSUM, .RollingAlarm
+using Random
 
 const T0 = time()
 flags = filter(a -> startswith(a, "--"), ARGS)
@@ -34,7 +36,11 @@ ks = Int.(bc["ks"]); ks == [4, 8, 13, 26, 52] || error("config.yml: bocpd.ks mus
 Int(ac["k"]) in ks || error("config.yml: bocpd.alert.k must be one of bocpd.ks")
 engine = engine_version(bc)
 config_hash = file_hash([joinpath(ROOT, "config.yml")])
-code_hash = file_hash([joinpath(@__DIR__, f) for f in ("common.jl", "bocpd.jl", "variance.jl", "build.jl")])
+code_hash = file_hash([joinpath(@__DIR__, f) for f in ("common.jl", "bocpd.jl", "variance.jl", "rolling.jl", "build.jl")])
+# the daily rolling-window alarm (config.yml `rolling`); its thresholds are cached by rolling_version
+rc = get(cfg, "rolling", Dict{String,Any}())
+rset = RollingSettings(; (Symbol(k) => (k in ("alpha", "peg_tol", "peg_bp") ? Float64(v) : Int(v)) for (k, v) in rc)...)
+rolling_version = rolling_settings_version(rset)
 cn = vcat("(Intercept)", String.(cfg["defaults"]["regressors"]))
 cn == ["(Intercept)", "USD", "JPY", "EUR", "GBP"] || error("config.yml: defaults.regressors must be [USD, JPY, EUR, GBP]")
 prior = BOCPDPrior(Float64.(bc["mu0"]), Matrix(Diagonal(1 ./ Float64.(bc["prior_sd"]) .^ 2)), Float64(bc["a0"]), Float64(bc["b0"]), Float64(bc["lambda"]))
@@ -69,6 +75,8 @@ struct CountryResult
     iso3::String; ccy::String; regs::Vector{String}
     ret::FXSeries; regimes::DataFrame; breakdates::Vector{Date}
     online::Union{DataFrame,Nothing}; note::String
+    rolling::Any                          # NamedTuple of the daily alarm, or nothing
+    new_thresholds::Vector{Any}           # thresholds simulated in this build, to be cached
 end
 
 function alert_rule(p, dates, start_map, k, threshold, persist, refractory)
@@ -123,10 +131,55 @@ function compute_country(row, s)
     catch e
         note *= (isempty(note) ? "" : " ") * "online filter failed: " * sprint(showerror, e); nothing
     end
-    CountryResult(row.iso3, ccy, regs, ret, regimes, bd, online, note)
+    # the daily rolling-window alarm on the regime in force
+    newth = Any[]
+    roll = try
+        rolling_country(fx, ccy, regs, ret, regimes, newth)
+    catch e
+        note *= (isempty(note) ? "" : " ") * "rolling alarm failed: " * sprint(showerror, e)
+        (state = "not available", regime_start = regimes.start[end], rows = nothing, segments = NamedTuple[], alarm = nothing)
+    end
+    CountryResult(row.iso3, ccy, regs, ret, regimes, bd, online, note, roll, newth)
 end
 
-println("Dating and filtering $(nrow(countries)) countries on $(Threads.nthreads()) thread(s) ($(elapsed()))")
+"""
+The daily alarm for the regime in force. History: the daily observations of the regime's first
+hist_weeks weeks (from the Saturday before its first weekly date). Thresholds come from the cache
+`threshold_cache` (read before the threaded section) or are simulated and pushed to `newth`.
+"""
+function rolling_country(fx, ccy, regs, ret, regimes, newth)
+    rs = regimes.start[end]
+    # a series the BIS no longer publishes is not monitored (its status becomes "Data ended")
+    last(fx.index) < today() - Day(365) && return (state = "data ended", regime_start = rs, rows = nothing, segments = NamedTuple[], alarm = nothing)
+    iw = findall(>=(rs), ret.index)
+    length(iw) < rset.hist_weeks + 1 && return (state = "warming up", regime_start = rs, rows = nothing, segments = NamedTuple[], alarm = nothing)
+    he = ret.index[iw[rset.hist_weeks]]
+    dy = fxreturns(ccy, regs, fx; frequency = :daily, start = first(fx.index), stop = last(fx.index))
+    id = findall(d -> d >= rs - Day(6), dy.index)
+    dates = dy.index[id]; n = count(<=(he), dates)
+    y = dy[:, ccy][id]; X = hcat(ones(length(id)), [dy[:, r][id] for r in regs]...)
+    ok = .!isnan.(y) .& vec(all(.!isnan.(X), dims = 2))
+    dates = dates[ok]; y = y[ok]; X = X[ok, :]; n = count(<=(he), dates)
+    n >= window_days(rset) + 10 || return (state = "not available", regime_start = rs, rows = nothing, segments = NamedTuple[], alarm = nothing)
+    length(y) > n || return (state = "warming up", regime_start = rs, rows = nothing, segments = NamedTuple[], alarm = nothing)
+    function threshold_for(a, b)
+        key = (ccy, string(dates[a]), string(dates[b]), rolling_version, history_hash(y[a:b], X[a:b, :]))
+        haskey(threshold_cache, key) && return threshold_cache[key]
+        rng = MersenneTwister(rset.seed + Int(hash(key[1:3]) % 100000))
+        th = sim_threshold(y[a:b], X[a:b, :], b - a + 1, rng, rset)
+        push!(newth, (key, th)); th
+    end
+    m = monitor_regime(dates, y, X, n, rset; threshold_for)
+    (state = m.alarm === nothing ? "quiet" : "alarm", regime_start = rs, rows = m.rows, segments = m.segments, alarm = m.alarm)
+end
+history_hash(y, X) = shorthash(join(string.(round.(vcat(y, vec(X)); digits = 10)), ","))
+
+const threshold_cache = Dict{Any,Any}()
+for r in eachrow(query(db, "SELECT * FROM rolling_thresholds WHERE version = ?", (rolling_version,)))
+    threshold_cache[(r.ccy, r.hist_start, r.hist_end, r.version, r.data_hash)] =
+        (threshold = r.threshold, peg = r.peg == 1, garch_a = coalesce(r.garch_a, NaN), garch_b = coalesce(r.garch_b, NaN), nu = coalesce(r.nu, NaN))
+end
+println("Dating, filtering and the daily alarm for $(nrow(countries)) countries on $(Threads.nthreads()) thread(s); $(length(threshold_cache)) cached thresholds ($(elapsed()))")
 results = Vector{Union{CountryResult,String}}(undef, nrow(countries))
 Threads.@threads for i in 1:nrow(countries)
     row = countries[i, :]
@@ -217,8 +270,33 @@ for (i, r) in enumerate(results)
                     ((r.ccy, string(o.date[t]), o.var_alert[t] < 0 ? "fall" : "rise", string(o.date[max(1, t - claim)]), claim, build_id) for t in vidx))
         global n_new_alerts += query(db, "SELECT COUNT(*) AS n FROM alerts").n[1] - before
     end
+    # daily alarm: cache new thresholds, replace the series, log a new alarm once
+    insert_rows(db, "INSERT OR IGNORE INTO rolling_thresholds (ccy, hist_start, hist_end, version, data_hash, threshold, peg, garch_a, garch_b, nu, computed_build) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                ((k[1], k[2], k[3], k[4], k[5], th.threshold, Int(th.peg), sqlval(th.garch_a), sqlval(th.garch_b), sqlval(isinf(th.nu) ? -1.0 : th.nu), build_id) for (k, th) in r.new_thresholds))
+    exec(db, "DELETE FROM rolling WHERE ccy = ?", (r.ccy,))
+    ro = r.rolling
+    if ro.rows !== nothing
+        insert_rows(db, "INSERT INTO rolling (ccy, date, segment, distance, threshold) VALUES (?, ?, ?, ?, ?)",
+                    ((r.ccy, string(ro.rows.date[i]), ro.rows.segment[i], ro.rows.distance[i], ro.rows.threshold[i]) for i in eachindex(ro.rows.date)))
+    end
+    if ro.alarm !== nothing
+        before = query(db, "SELECT COUNT(*) AS n FROM alerts").n[1]
+        exec(db, "INSERT OR IGNORE INTO alerts (ccy, date, rule, direction, p, claimed_start, k, threshold, first_seen_build) VALUES (?, ?, 'rolling', '', NULL, ?, ?, ?, ?)",
+             (r.ccy, string(ro.alarm.date), string(ro.alarm.date - Day(7 * rset.window_weeks)), rset.window_weeks, ro.alarm.threshold, build_id))
+        global n_new_alerts += query(db, "SELECT COUNT(*) AS n FROM alerts").n[1] - before
+    end
+    let sg = isempty(ro.segments) ? nothing : ro.segments[end]
+        exec(db, "INSERT INTO rolling_status (build_id, ccy, state, regime_start, segment, hist_start, hist_end, threshold, peg, garch_ab, nu, last_date, last_distance, max_distance, alarm_date, alarm_distance) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+             (build_id, r.ccy, ro.state, string(ro.regime_start), sg === nothing ? missing : sg.segment, sg === nothing ? missing : string(sg.hist_start),
+              sg === nothing ? missing : string(sg.hist_end), sg === nothing ? missing : sg.threshold, sg === nothing ? missing : Int(sg.peg),
+              sg === nothing ? missing : sqlval(sg.garch_a + sg.garch_b), sg === nothing ? missing : sqlval(isinf(sg.nu) ? -1.0 : sg.nu),
+              ro.rows === nothing ? missing : string(ro.rows.date[end]), ro.rows === nothing ? missing : ro.rows.distance[end],
+              ro.rows === nothing ? missing : maximum(ro.rows.distance[ro.rows.segment .== ro.rows.segment[end]]),
+              ro.alarm === nothing ? missing : string(ro.alarm.date), ro.alarm === nothing ? missing : ro.alarm.distance))
+    end
     @printf("  %s %s: %d weeks to %s, %d regimes%s%s\n", row.iso3, r.ccy, length(r.ret.index), r.ret.index[end], nrow(r.regimes),
-            r.online === nothing ? ", no filter" : "", isempty(r.note) ? "" : " [" * r.note * "]")
+            (r.online === nothing ? ", no filter" : "") * ", daily alarm " * r.rolling.state * (r.rolling.alarm === nothing ? "" : " " * string(r.rolling.alarm.date)),
+            isempty(r.note) ? "" : " [" * r.note * "]")
 end
 exec(db, "DELETE FROM countries")
 insert_rows(db, "INSERT INTO countries (iso3, iso2, ccy, name, region, sort_order, has_page, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -242,11 +320,12 @@ for r in built
     end
     o = r.online; last = o[end, :]
     al = query(db, "SELECT date, rule, direction FROM alerts WHERE ccy = ? ORDER BY date", (r.ccy,))
-    pa = al[al.rule .== "probability", :]; va = al[al.rule .== "variance", :]
+    pa = al[al.rule .== "probability", :]; va = al[al.rule .== "variance", :]; ra = al[al.rule .== "rolling", :]
+    last_ra = nrow(ra) > 0 ? Date(ra.date[end]) : nothing
     last_pa = nrow(pa) > 0 ? Date(pa.date[end]) : nothing
     last_va = nrow(va) > 0 ? Date(va.date[end]) : nothing
     weeks(d) = Dates.value(last.date - d) / 7
-    st = last_pa !== nothing && weeks(last_pa) <= recent ? "New regime" :
+    st = (last_pa !== nothing && weeks(last_pa) <= recent) || (last_ra !== nothing && weeks(last_ra) <= recent) ? "New regime" :
          last_va !== nothing && weeks(last_va) <= recent ? "Variance change" :
          last[pk] >= Float64(ac["threshold"]) ? "Change likely" : "Stable"
     push!(status, (r.ccy, st, string(g.start[end]), sqlval(coefcol(g, "USD")[end]), sqlval(g.r2[end]), last[pk], string(last.start_map),
@@ -269,6 +348,12 @@ exec(db, "UPDATE builds SET data_end = ? WHERE build_id = ?", (string(newest), b
 n_rev = 0
 if prev_build !== nothing
     tol_weeks = 8
+    # a change of the dating settings moves breaks without any new data: say so in each break revision
+    dkeys = ["defaults.h", "defaults.breaks", "defaults.ic"]
+    oldset = query(db, "SELECT key, value FROM settings WHERE build_id = ?", (prev_build,))
+    newset = flatten_settings(cfg)
+    changed = [k for k in dkeys if (i = findfirst(==(k), oldset.key); i === nothing || oldset.value[i] != get(newset, k, ""))]
+    why = isempty(changed) ? "" : " after a change in the dating settings (" * join(["$(k[10:end]) $(let i = findfirst(==(k), oldset.key); i === nothing ? "?" : oldset.value[i] end) -> $(newset[k])" for k in changed], ", ") * ")"
     oldb = query(db, "SELECT ccy, breakdate FROM breaks WHERE build_id = ?", (prev_build,))
     olds = query(db, "SELECT ccy, status FROM status WHERE build_id = ?", (prev_build,))
     revs = Tuple[]
@@ -280,12 +365,12 @@ if prev_build !== nothing
             j = isempty(dist) ? 0 : argmin(dist)
             if j > 0 && dist[j] <= tol_weeks
                 used[j] = true
-                abs(Dates.value(n[j] - d)) > 7 && push!(revs, (r.ccy, "moved", "the break dated $d moved to $(n[j])", string(d), string(n[j])))
+                abs(Dates.value(n[j] - d)) > 7 && push!(revs, (r.ccy, "moved", "the break dated $d moved to $(n[j])" * why, string(d), string(n[j])))
             else
-                push!(revs, (r.ccy, "removed", "the break dated $d was removed", string(d), ""))
+                push!(revs, (r.ccy, "removed", "the break dated $d was removed" * why, string(d), ""))
             end
         end
-        for j in findall(.!used); push!(revs, (r.ccy, "added", "a break dated $(n[j]) was added", "", string(n[j]))); end
+        for j in findall(.!used); push!(revs, (r.ccy, "added", "a break dated $(n[j]) was added" * why, "", string(n[j]))); end
         i = findfirst(==(r.ccy), olds.ccy); k = findfirst(==(r.ccy), status.ccy)
         if i !== nothing && k !== nothing && olds.status[i] != status.status[k]
             push!(revs, (r.ccy, "status", "status changed from '$(olds.status[i])' to '$(status.status[k])'", olds.status[i], status.status[k]))
@@ -326,7 +411,11 @@ let site = string(get(cfg, "site_url", "")), base = isempty(site) ? "." : rstrip
     # currencies whose published series has ended are not monitored: their alerts are left out of the feed
     a = query(db, "SELECT a.*, c.iso3, c.name FROM alerts a JOIN countries c ON c.ccy = a.ccy WHERE a.ccy NOT IN (SELECT ccy FROM status WHERE build_id = ? AND status = 'Data ended') ORDER BY a.date DESC, c.iso3 LIMIT ?", (build_id, maxn))
     ea = map(eachrow(a)) do r
-        if r.rule == "variance"
+        if r.rule == "rolling"
+            (id = "$base/alerts/rolling/$(r.iso3)/$(r.date)", title = "$(r.name) ($(r.ccy)): daily alarm, the basket or the band has moved ($(r.date))", link = page(r.iso3), updated = r.date,
+             summary = @sprintf("%s: daily alarm (alert %s). Rule: rolling window. The distance between the last %d weeks of daily data and the history of the dated regime crossed its threshold of %.1f on %s; the change is claimed to lie within the previous %d weeks, from %s.",
+                                r.ccy, r.date, r.k, r.threshold, r.date, r.k, r.claimed_start))
+        elseif r.rule == "variance"
             vword = r.direction == "fall" ? "fell" : "rose"; vband = r.direction == "fall" ? "narrowed" : "widened"
             (id = "$base/alerts/variance/$(r.iso3)/$(r.date)", title = "$(r.name) ($(r.ccy)): variance $vword — the band $vband (alert $(r.date))", link = page(r.iso3), updated = r.date,
              summary = "$(r.ccy): variance $vword — the band $vband (alert $(r.date)). Rule: variance. The CUSUM statistic for a $(r.direction) in the residual variance of the $(r.ccy) crossed its threshold at the $(r.date) observation; the change is claimed to lie within the previous $(r.k) weeks, from $(r.claimed_start).")

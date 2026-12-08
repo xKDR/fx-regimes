@@ -86,10 +86,29 @@ most probable start of the new regime and `k` the horizon; for the variance rule
 to lie and `k` the length of that window in weeks. Append-only; an alert already present for the
 same key is not logged again.
 
+**rolling_thresholds** (`ccy`, `hist_start`, `hist_end`, `version`, `data_hash`, `threshold`, `peg`,
+`garch_a`, `garch_b`, `nu`, `computed_build`). The simulated threshold of the daily rolling-window alarm for
+each history it has been run on: the history's first and last day, a hash of the `rolling` settings
+(`version`) and of the history data (`data_hash`), the threshold, whether the history is an exact peg,
+and the GARCH(1,1) and Student-t fit (`nu = -1` for Gaussian). A cache: a threshold is simulated once
+and reused while the history, its data and the settings are unchanged.
+
+**rolling** (`ccy`, `date`, `segment`, `distance`, `threshold`). The daily rolling-window distance of
+the regime in force and the threshold in force on each day; `segment` counts the renewals of the
+history. Current vintage only: replaced at every build, because it depends on the dated start of the
+regime.
+
+**rolling_status** (`build_id`, `ccy`, `state`, `regime_start`, `segment`, `hist_start`, `hist_end`,
+`threshold`, `peg`, `garch_ab`, `nu`, `last_date`, `last_distance`, `max_distance`, `alarm_date`,
+`alarm_distance`). The daily alarm at each build: `state` is `quiet`, `alarm`, `warming up` (the regime
+is younger than the history) or `not available`; the history and threshold of the current segment, and
+the first alarm if any. A daily alarm is also logged in `alerts` with `rule = 'rolling'`, `k` the window
+in weeks, `claimed_start` the start of the window and `threshold` the threshold crossed.
+
 **status** (`build_id`, `ccy`, `status`, `regime_since`, `usd_weight`, `r2`, `p_change_26`,
 `online_start`, `online_usd_weight`, `last_alert_date`, `last_alert_rule`, `last_prob_alert_date`,
 `last_var_alert_date`, `last_var_direction`, `last_obs`). The verdict on every currency at each
-build: `New regime` if a probability alert fired within the last 26 weeks of the series,
+build: `New regime` if a probability alert or a daily alarm fired within the last 26 weeks of the series,
 `Variance change` if only a variance alert did, `Change likely` if the probability is at or above
 the threshold without a confirmed spell, `Stable` otherwise, `Data ended` if the series stops more
 than 52 weeks before the newest data, `Not available` if the filter could not run. The other

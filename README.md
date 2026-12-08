@@ -14,7 +14,8 @@ that returns the same break dates and coefficients and is much faster.
 The site is rebuilt automatically. `.github/workflows/update.yml` asks BIS once a week whether
 the data changed and stops without touching the site when they did not. A push to `main` that
 changes the site sources instead runs `.github/workflows/site.yml`, which restores the existing
-database, renders and deploys without polling BIS. The commands below are for a local build or
+database, renders and deploys without polling BIS. `.github/workflows/watch.yml` runs daily and opens an issue
+when the newest data on the site are more than 16 days old, so a stalled update does not go unnoticed. The commands below are for a local build or
 a manual rebuild; the scheduled update does not run on a developer's machine.
 
 Two commands, run from the repository root:
@@ -28,7 +29,9 @@ The first command needs Julia 1.12 and, the first time, an internet connection t
 packages listed in `julia/Project.toml` (`FXRegime.jl` is installed from GitHub). It downloads
 the BIS series it does not already have from today into `data/raw/bis/` (`--refresh-data`
 forces a download, `--offline` never downloads), dates the regimes of every currency in
-`config.yml`, runs the online filter and the variance detector, logs alerts, statuses and
+`config.yml`, runs the online filter, the variance detector and the daily rolling-window alarm (its thresholds are
+simulated once per history and cached in the database; the first build after a change of the dating or
+of the `rolling` settings takes a few minutes longer), logs alerts, statuses and
 revisions, writes the two Atom feeds under `feeds/`, one `index.qmd` per country under
 `countries/` and the sidebar. It takes about half a minute on one thread;
 `JULIA_NUM_THREADS=auto` spreads the countries over the cores. The raw BIS CSVs are downloaded

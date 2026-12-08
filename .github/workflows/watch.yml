@@ -1,0 +1,47 @@
+name: watch
+
+# A watchdog that needs no outside service. Every day it reads data/bis_state.json, which the
+# weekly update commits after each successful build, and opens (or comments on) an issue when
+# the newest BIS observation on the site is more than `MAX_AGE_DAYS` old. That catches a
+# scheduled update that stopped running or keeps failing without reaching its own failure step,
+# and a pause in the BIS releases. It closes the issue once the data are fresh again.
+
+on:
+  schedule:
+    - cron: "15 6 * * *"     # daily, 06:15 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  MAX_AGE_DAYS: 16           # weekly releases: two missed Thursdays plus slack
+  TITLE: "Site data are stale"
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Check the age of the newest data
+        run: |
+          max_date=$(python3 -c "import json; print(json.load(open('data/bis_state.json'))['max_date'])")
+          age=$(( ( $(date -u +%s) - $(date -u -d "$max_date" +%s) ) / 86400 ))
+          echo "newest BIS observation on the site: $max_date ($age days old)"
+          number=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          if [ "$age" -gt "$MAX_AGE_DAYS" ]; then
+            body="The newest BIS observation on the site is $max_date, $age days old (limit $MAX_AGE_DAYS). Check the update workflow: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/update.yml"
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "$body"
+            else
+              gh issue create --title "$TITLE" --body "$body"
+            fi
+            echo "::warning::data are $age days old"
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Fresh again: newest observation $max_date."
+          fi

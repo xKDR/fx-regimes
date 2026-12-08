@@ -25,10 +25,10 @@ $$
 by dynamic programming over all admissible partitions. The number of breaks is chosen by the Schwarz criterion, with $k+2$ parameters per segment and one per break date:
 
 $$
-\mathrm{BIC}(m) = 2\sum_{i=0}^{m}\mathrm{nll}_i + \big[(k+2)(m+1) + m\big]\log n, \qquad \hat m = \arg\min_{0 \le m \le 10}\mathrm{BIC}(m),
+\mathrm{BIC}(m) = 2\sum_{i=0}^{m}\mathrm{nll}_i + \big[(k+2)(m+1) + m\big]\log n, \qquad \hat m = \arg\min_{0 \le m \le 40}\mathrm{BIC}(m),
 $$
 
-with $k = 4$ anchors, a minimum segment length $h = 26$ weeks and at most ten breaks. This is the procedure of @zeileis2010testing, as implemented in the R package `fxregime` and in its Julia port `FXRegime.jl`, which the site uses. Dating is retrospective: each new week of data re-dates the whole history, so a break can move, appear or disappear between builds. Those changes are logged and published in the [revisions feed](feeds/revisions.xml).
+with $k = 4$ anchors, a minimum segment length $h = 26$ weeks and at most forty breaks. This is the procedure of @zeileis2010testing, who allow at most ten breaks; with ten, the criterion was still falling at the cap for about a third of the currencies here, which merges regimes, while no currency reaches forty. The dating is otherwise theirs, as implemented in the R package `fxregime` and in its Julia port `FXRegime.jl`, which the site uses. Dating is retrospective: each new week of data re-dates the whole history, so a break can move, appear or disappear between builds. Those changes are logged and published in the [revisions feed](feeds/revisions.xml).
 
 ## Detecting a new regime online
 
@@ -61,9 +61,21 @@ An alert fires at the first week of a spell of two consecutive weeks in which $P
 
 The run-length posterior responds to a change in the basket weights more readily than to a change in the residual variance alone, and a narrowing of the band in particular leaves the weekly predictive densities close to those of the regime in force. A second detector therefore watches the variance directly, following the e-detector framework of @shin2024edetectors. Each week the one-step residual, the return less the filter's posterior-mean prediction from the previous week, is squared and divided by a reference variance: the median squared residual of the preceding 52 weeks divided by 0.4549, the median of a chi-squared variable with one degree of freedom, so that the ratio has mean one when the variance has not changed. Two CUSUM statistics are run on this ratio, one against the alternative that the variance has fallen to a third of its reference value and one against the alternative that it has risen to three times that value; in the upward statistic the ratio is capped at nine so that a single outlier cannot raise an alarm. Each statistic is the running maximum of a log-likelihood ratio reset at zero, and an alert fires when either exceeds $\log 520$. With the pre-change variance known, this threshold gives an average run length to a false alarm of at least 520 weeks, ten years, in each direction. After an alert both statistics restart, and at most one variance alert fires every 26 weeks. The alert reports the direction of the change, a fall (the band narrowed) or a rise (the band widened), and claims that the change lies within the previous 26 weeks. The two statistics and the alerts are shown on every country page below the probability chart.
 
+### The daily rolling-window alarm
+
+The filter and the variance detector run on weekly data. A third detector runs on daily data, which carry about five times as much information about a new regime in the same calendar time. It is the informal practice of comparing a recent regression with the dated regime, made precise. Its history is the first 52 weeks of the dated regime in force, and each threshold is calibrated for two years of monitoring: when two years pass without an alarm, the history is renewed and a new threshold is set, so over a long regime the chance of a false alarm is about five per cent in each two-year span, not in the regime as a whole. Each day the regression is re-estimated on the last 26 weeks of daily returns, and its distance from the history fit is measured by
+
+$$
+D_t = (\hat\beta_w - \hat\beta_H)'\big(\hat V_w + \hat V_H\big)^{-1}(\hat\beta_w - \hat\beta_H) + \frac{\big(\log\hat\sigma^2_w - \log\hat\sigma^2_H\big)^2}{2/(w - p) + 2/(n - p)},
+$$
+
+a Wald distance for the basket and one for the log band, with $\hat V$ the least-squares covariance of each fit, $w$ the window and $n$ the history in days, and $p = 5$. Daily returns are first divided by the conditional volatility of a GARCH(1,1) [@bollerslev1986generalized] fitted to the history's residuals, so that a spell of high volatility is not mistaken for a wider band.
+
+The alarm fires on the first day $D_t$ exceeds a threshold set for each currency by simulation from its own history: a GARCH(1,1) with Student-$t$ innovations is fitted to the history, a thousand constant regimes of the same length followed by two years are simulated from it, with the regressors resampled in blocks of 20 days from the history, the whole procedure is rerun on each, and the threshold is the 95th percentile of the largest distance over the two years. Five per cent of constant regimes with this currency's error law therefore alarm within two years. At the two-year renewal the last 52 weeks of that span become the new history and a new threshold is simulated from them. A currency whose history residuals are zero to rounding, an exact peg, alarms instead on the first day its return departs from the history basket by more than one basis point. A regime younger than 52 weeks is not yet monitored. In simulations matched to these currencies, at a common false alarm rate, this detector finds about two-thirds of the breaks within a year, against between a quarter and a half for the weekly filter and the fluctuation test, with a median delay of about five months; the weekly filter is faster when it does detect, and it is the only detector that reports a probability.
+
 ### Statuses
 
-A country's status on the home page is "New regime" if a probability alert fired within the last 26 weeks; "Variance change" if only a variance alert fired within the last 26 weeks; "Change likely" if the probability is above the threshold but the spell is not yet complete; "Stable" otherwise; "Data ended" if the published series stops more than a year before the newest data on the site (see below); and "Not available" if the filter could not be run for that currency.
+A country's status on the home page is "New regime" if a probability alert or a daily alarm fired within the last 26 weeks; "Variance change" if only a variance alert fired within the last 26 weeks; "Change likely" if the probability is above the threshold but the spell is not yet complete; "Stable" otherwise; "Data ended" if the published series stops more than a year before the newest data on the site (see below); and "Not available" if the filter could not be run for that currency.
 
 ## Discontinued series
 
@@ -75,7 +87,7 @@ An earlier version of this site monitored the current regime with the score-base
 
 ## Implementation and reproducibility
 
-All computation is in Julia: the BIS download, the weekly returns, the dating (the package `FXRegime.jl`, a port of the R package `fxregime` that gives the same break dates and coefficients), the online filter, the variance detector, the alerts, the statuses and the revisions. One build writes everything to a single SQLite database, from which the pages are rendered; the filter's output and the alerts are only ever appended to, and every build's dating is kept, so revisions and earlier vintages can be recovered. Every country page offers its dated-regime table and the filter output as CSV. The code, including a script that reproduces the dating and the filter of any one currency from the stored returns (`julia/reproduce.jl`), is in the site's repository.
+All computation is in Julia: the BIS download, the weekly returns, the dating (the package `FXRegime.jl`, a port of the R package `fxregime` that gives the same break dates and coefficients), the online filter, the variance detector, the daily rolling-window alarm and its simulated thresholds, the alerts, the statuses and the revisions. One build writes everything to a single SQLite database, from which the pages are rendered; the filter's output and the alerts are only ever appended to, and every build's dating is kept, so revisions and earlier vintages can be recovered. Every country page offers its dated-regime table and the filter output as CSV. The code, including a script that reproduces the dating and the filter of any one currency from the stored returns (`julia/reproduce.jl`), is in the site's repository.
 
 ## References
 

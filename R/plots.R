@@ -280,7 +280,7 @@ function(el) {
 
 map_legend <- function() {
   status_short <- c("New regime", "Variance change", "Change likely", "Stable", "Data ended")
-  status_notes <- c("a probability alert fired within the last 26 weeks",
+  status_notes <- c("a probability alert or a daily alarm fired within the last 26 weeks",
                     "only a variance alert fired within the last 26 weeks",
                     "probability above the threshold, alert not yet confirmed",
                     "no alert in the last 26 weeks",
@@ -302,7 +302,7 @@ map_legend <- function() {
 }
 
 # --- Home page: status table ---------------------------------------------------
-status_table <- function(st, k) {
+status_table <- function(st, k, rs = NULL) {
   st <- st[order(factor(st$status, levels = names(status_cols)), -st$p_change_26, na.last = TRUE), ]
   out <- data.frame(
     Country = sprintf('<a href="countries/%s/index.html">%s</a>', st$iso3, st$country), Currency = st$ccy,
@@ -312,6 +312,10 @@ status_table <- function(st, k) {
     `P(change)` = ifelse(is.na(st$p_change_26), "", sprintf("%.2f", st$p_change_26)),
     `Last alert` = ifelse(is.na(st$last_prob_alert_date), "", format(st$last_prob_alert_date)),
     `Last variance alert` = ifelse(is.na(st$last_var_alert_date), "", paste(format(st$last_var_alert_date), st$last_var_direction)), check.names = FALSE)
+  if (!is.null(rs) && nrow(rs)) {
+    i <- match(st$ccy, rs$ccy)
+    out$`Daily alarm` <- ifelse(is.na(i), "", ifelse(rs$state[i] == "alarm", format(rs$alarm_date[i]), rs$state[i]))
+  }
   names(out)[names(out) == "P(change)"] <- sprintf("P(change, %d wks)", k)
   knitr::kable(out, format = "html", escape = FALSE, table.attr = 'class="table table-striped table-hover table-sm"')
 }
@@ -319,11 +323,11 @@ status_table <- function(st, k) {
 # --- Alerts and revisions tables ------------------------------------------------
 alerts_table <- function(a, with_country = TRUE) {
   if (is.null(a) || !nrow(a)) { cat("No alerts on record.\n"); return(invisible(NULL)) }
-  isv <- a$rule == "variance"
-  out <- data.frame(Date = format(a$date), Rule = a$rule,
+  isv <- a$rule == "variance"; isr <- a$rule == "rolling"
+  out <- data.frame(Date = format(a$date), Rule = ifelse(isr, "daily alarm", a$rule),
                     Direction = ifelse(isv, ifelse(a$direction == "fall", "fall (band narrowed)", "rise (band widened)"), ""),
-                    `Probable start of the new regime` = ifelse(isv, paste("within the", a$k, "weeks from", format(a$claimed_start)), format(a$claimed_start)),
-                    Probability = ifelse(isv, "", sprintf("%.3f", a$p)), check.names = FALSE)
+                    `Probable start of the new regime` = ifelse(isv | isr, paste("within the", a$k, "weeks from", format(a$claimed_start)), format(a$claimed_start)),
+                    Probability = ifelse(isv | isr, "", sprintf("%.3f", a$p)), check.names = FALSE)
   if (with_country) out <- cbind(Country = sprintf('<a href="countries/%s/index.html">%s</a>', a$iso3, a$iso3), Currency = a$ccy, out)
   cat(knitr::kable(out, format = "html", escape = FALSE, table.attr = 'class="table table-striped table-hover table-sm"'))
 }
@@ -351,6 +355,19 @@ status_text <- function(st, alerts, bc) {
     base <- paste0(base, sprintf("; the latest variance alert fired on %s, when the residual variance %s", format(st$last_var_alert_date),
                                  if (identical(st$last_var_direction, "fall")) "fell and the band narrowed" else "rose and the band widened"))
   paste0(base, ".")
+}
+
+# The daily alarm sentence for the status box; rs: one row of rolling_status_all() or NULL
+rolling_status_text <- function(rs) {
+  if (is.null(rs) || !nrow(rs)) return("")
+  peg <- !is.na(rs$peg) && rs$peg == 1
+  switch(rs$state,
+    "alarm" = if (peg) sprintf(" The daily alarm fired on %s, when the return departed from the basket of this exact peg by %.3f per cent.", format(rs$alarm_date), rs$alarm_distance)
+              else sprintf(" The daily rolling-window alarm fired on %s, when the distance reached %.1f against a threshold of %.1f.", format(rs$alarm_date), rs$alarm_distance, rs$threshold),
+    "quiet" = if (peg) sprintf(" The daily alarm is quiet: the return of this exact peg has not departed from its basket by more than %s per cent.", format(rs$threshold))
+              else sprintf(" The daily rolling-window alarm is quiet: the distance is %.1f against a threshold of %.1f.", rs$last_distance, rs$threshold),
+    "warming up" = " The dated regime in force is younger than a year, so the daily rolling-window alarm is not yet running.",
+    "")
 }
 
 probability_text <- function(onl, bc) {
@@ -445,4 +462,40 @@ plot_variance <- function(onl, alerts, bc, logo) {
                                  colour = emde_ink, size = 2.8, shape = 23, fill = emde_coral, stroke = 1.2)
   }
   plotly::ggplotly(p, tooltip = c("x", "y", "colour", "text")) |> add_xkdr_branding(logo)
+}
+
+# --- Country page: the daily rolling-window alarm ------------------------------------
+rolling_text <- function(rs, rset) {
+  if (is.null(rs) || !nrow(rs)) return("The daily alarm has not yet been computed for this currency.")
+  intro <- sprintf(paste("Each threshold holds for two years (%d weeks): after %d weeks without an alarm the history is renewed with the latest %d weeks and a new threshold is set, so a constant regime has about a %s per cent chance of a false alarm in each two-year span.",
+                         "Each day the regression is re-estimated on the last %d weeks of daily returns, standardised by a GARCH(1,1) fitted on the history, the first %d weeks of the dated regime in force.",
+                         "The line is the distance between that fit and the history fit, a Wald distance for the basket weights plus one for the log of the band.",
+                         "The threshold (dashed) is set for this currency by simulation: %s constant regimes from a GARCH(1,1) with Student-t innovations fitted on the history, of which %s per cent cross it within %d weeks.",
+                         "The distance is drawn on a log scale."),
+                   as.integer(rset$horizon_weeks), as.integer(rset$horizon_weeks), as.integer(rset$hist_weeks), format(100 * rset$alpha),
+                   as.integer(rset$window_weeks), as.integer(rset$hist_weeks), format(as.integer(rset$reps), big.mark = ","), format(100 * rset$alpha),
+                   as.integer(rset$horizon_weeks))
+  if (rs$state == "data ended") return("The BIS no longer publishes a daily rate for this currency, so the daily alarm is not run.")
+  if (rs$state == "warming up") return(paste(intro, "The dated regime in force began less than a year ago, so the alarm is not yet running."))
+  if (rs$state == "not available") return(paste(intro, "The daily data of the regime in force are too sparse for the alarm."))
+  if (!is.na(rs$peg) && rs$peg == 1)
+    return(sprintf("The history residuals of the regime in force are zero to rounding: the currency is an exact peg, so the alarm watches the daily departure of its return from the history basket, in per cent, and fires on a departure of more than %s per cent (one basis point).", format(rset$peg_bp)))
+  intro
+}
+
+plot_rolling <- function(ro, alerts, logo) {
+  df <- data.frame(date = ro$date, distance = pmax(ro$distance, 1e-3), threshold = ro$threshold, segment = factor(ro$segment))
+  p <- ggplot2::ggplot(df, ggplot2::aes(x = date)) +
+    ggplot2::geom_step(ggplot2::aes(y = threshold, group = segment), colour = emde_grey, linetype = "dashed", linewidth = 0.5) +
+    ggplot2::geom_line(ggplot2::aes(y = distance, group = segment), linewidth = 2 / ggplot2::.pt, colour = emde_coral) +
+    ggplot2::scale_y_log10(labels = scales::label_comma()) +
+    ggplot2::labs(x = NULL, y = "Distance from the history (log scale)") +
+    xkdr_theme(16)
+  a <- alerts[alerts$rule == "rolling" & alerts$date %in% ro$date, ]
+  if (nrow(a)) {
+    idx <- match(a$date, ro$date)
+    ad <- data.frame(date = a$date, distance = ro$distance[idx], label = sprintf("Daily alarm %s<br>threshold %.1f", format(a$date), a$threshold))
+    p <- p + ggplot2::geom_point(data = ad, ggplot2::aes(x = date, y = distance, text = label), colour = emde_ink, size = 2.8, shape = 21, fill = emde_coral, stroke = 1.2)
+  }
+  plotly::ggplotly(p, tooltip = c("x", "y", "text")) |> add_xkdr_branding(logo)
 }

@@ -67,3 +67,20 @@ revisions_all <- function(con, n = NULL) q(con, sprintf("SELECT r.*, substr(b.bu
 events_all  <- function(con) as_date_cols(q(con, "SELECT date, label FROM events ORDER BY date"), "date")
 country_row <- function(con, iso3) q(con, "SELECT * FROM countries WHERE iso3 = ?", iso3)
 returns_range <- function(con, ccy) as_date_cols(q(con, "SELECT MIN(date) AS start, MAX(date) AS end FROM returns WHERE ccy = ?", ccy), c("start", "end"))
+
+# The daily rolling-window alarm (tables written by julia/build.jl; absent before the first build that has them)
+has_rolling <- function(con) DBI::dbExistsTable(con, "rolling_status")
+rolling_ccy <- function(con, ccy) {
+  if (!DBI::dbExistsTable(con, "rolling")) return(data.frame())
+  as_date_cols(q(con, "SELECT * FROM rolling WHERE ccy = ? ORDER BY date", ccy), "date")
+}
+rolling_status_all <- function(con, build_id) {
+  if (!has_rolling(con)) return(data.frame(ccy = character(), state = character()))
+  as_date_cols(q(con, "SELECT * FROM rolling_status WHERE build_id = ?", build_id),
+               c("regime_start", "hist_start", "hist_end", "last_date", "alarm_date"))
+}
+rolling_settings <- function(con, build_id) {
+  g <- function(k) setting(con, build_id, paste0("rolling.", k))
+  list(window_weeks = g("window_weeks") %||% 26, hist_weeks = g("hist_weeks") %||% 52, horizon_weeks = g("horizon_weeks") %||% 104,
+       reps = g("reps") %||% 1000, alpha = g("alpha") %||% 0.05, peg_bp = g("peg_bp") %||% 0.01)
+}

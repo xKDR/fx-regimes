@@ -32,7 +32,7 @@ cat(page_toolbar(con, B))
 ::: {.hero}
 ::: {.hero-copy}
 ::: {.lede}
-Which major currencies does each emerging market currency track, when did that change, and is it changing now? For each emerging-market currency on the map the basket weights on the US dollar, the yen, the euro and sterling are estimated week by week, the dates at which the basket changed are dated with hindsight, and an online filter gives the current probability that a new regime has begun, and a second detector watches the width of the band. The map also marks the countries that issue the four anchor currencies, the numeraire, and the developed economies for which the BIS publishes data but which are outside the sample. Hover over a country for its status; click to open its page.
+Which major currencies does each emerging market currency track, when did that change, and is it changing now? For each emerging-market currency on the map the basket weights on the US dollar, the yen, the euro and sterling are estimated week by week, the dates at which the basket changed are dated with hindsight, an online filter gives the current probability that a new regime has begun, a second detector watches the width of the band, and a daily alarm compares the last six months of daily data with the first year of the regime in force. The map also marks the countries that issue the four anchor currencies, the numeraire, and the developed economies for which the BIS publishes data but which are outside the sample. Hover over a country for its status; click to open its page.
 :::
 
 ::: {.cta}
@@ -70,7 +70,7 @@ cat(sprintf("\n\nData to %s. %d emerging-market currencies analysed: %d with a n
 ```{r status-table}
 #| echo: false
 #| results: asis
-status_table(st, k)
+status_table(st, k, rolling_status_all(con, B$build_id))
 ```
 
 ## Latest alerts

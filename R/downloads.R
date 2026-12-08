@@ -49,7 +49,8 @@ country_tables <- function(con, build, iso3) {
     rates = q(con, "SELECT date, rate FROM rates WHERE ccy = ? ORDER BY date", ccy),
     status = q(con, "SELECT * FROM status WHERE build_id = ? AND ccy = ?", build$build_id, ccy),
     alerts = q(con, "SELECT * FROM alerts WHERE ccy = ? ORDER BY date", ccy),
-    revisions = q(con, "SELECT r.*, substr(b.built_at, 1, 10) AS build_date FROM revisions r JOIN builds b ON b.build_id = r.build_id WHERE r.ccy = ? ORDER BY r.build_id DESC", ccy)
+    revisions = q(con, "SELECT r.*, substr(b.built_at, 1, 10) AS build_date FROM revisions r JOIN builds b ON b.build_id = r.build_id WHERE r.ccy = ? ORDER BY r.build_id DESC", ccy),
+    daily_alarm = if (DBI::dbExistsTable(con, "rolling")) q(con, "SELECT date, segment, distance, threshold FROM rolling WHERE ccy = ? ORDER BY date", ccy) else data.frame()
   )
 }
 
@@ -63,6 +64,7 @@ write_country_tables <- function(tables, dir, build) {
   write.csv(tables$status, file.path(dir, paste0(prefix, "status.csv")), row.names = FALSE, na = "")
   write.csv(tables$alerts, file.path(dir, paste0(prefix, "alerts.csv")), row.names = FALSE, na = "")
   write.csv(tables$revisions, file.path(dir, paste0(prefix, "revisions.csv")), row.names = FALSE, na = "")
+  if (nrow(tables$daily_alarm)) write.csv(tables$daily_alarm, file.path(dir, paste0(prefix, "daily_alarm.csv")), row.names = FALSE, na = "")
   invisible(prefix)
 }
 
@@ -93,7 +95,8 @@ country_readme <- function(tables, build, code = FALSE) {
     "of use (https://data.bis.org/help/legal), converted to weekly Friday returns against\n",
     "the New Zealand dollar. The dated regimes use the Bai–Perron structural-break\n",
     "regression; the weekly online output comes from the Bayesian change-point filter and\n",
-    "the variance detector.\n\n",
+    "the variance detector; the daily alarm is a 26-week rolling-window regression on daily\n",
+    "returns with a threshold simulated for this currency.\n\n",
     if (code) paste0(
       "## Reproduce the dated regimes and filter output\n\n",
       "Requires Julia 1.12. From this directory:\n\n",
@@ -112,6 +115,7 @@ country_readme <- function(tables, build, code = FALSE) {
       "- `", ctry$iso3[1], "_rates.csv` — daily exchange rate level\n",
       "- `", ctry$iso3[1], "_status.csv` — current status and headline figures\n",
       "- `", ctry$iso3[1], "_alerts.csv` — alert history\n",
+      "- `", ctry$iso3[1], "_daily_alarm.csv` — daily rolling-window distance and threshold for the regime in force\n",
       "- `", ctry$iso3[1], "_revisions.csv` — retrospective revisions\n",
       "- `", ctry$iso3[1], "_country.csv` — country metadata\n\n"
     ),

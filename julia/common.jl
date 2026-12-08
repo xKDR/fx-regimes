@@ -196,6 +196,9 @@ function engine_version(bc)
     shorthash(JSON3.write(parts))
 end
 
+"Hash of the settings of the daily rolling alarm; cached thresholds are keyed by it."
+rolling_settings_version(s) = shorthash(JSON3.write([string(f) => getfield(s, f) for f in fieldnames(typeof(s))]))
+
 # ---- SQLite ---------------------------------------------------------------------------------
 const SCHEMA = [
     """CREATE TABLE IF NOT EXISTS builds (
@@ -231,6 +234,14 @@ const SCHEMA = [
          last_var_direction TEXT, last_obs TEXT, PRIMARY KEY (build_id, ccy))""",
     """CREATE TABLE IF NOT EXISTS revisions (build_id INTEGER NOT NULL, ccy TEXT NOT NULL, kind TEXT NOT NULL,
          detail TEXT, old_value TEXT, new_value TEXT)""",
+    """CREATE TABLE IF NOT EXISTS rolling_thresholds (ccy TEXT NOT NULL, hist_start TEXT NOT NULL, hist_end TEXT NOT NULL,
+         version TEXT NOT NULL, data_hash TEXT NOT NULL, threshold REAL NOT NULL, peg INTEGER NOT NULL, garch_a REAL, garch_b REAL,
+         nu REAL, computed_build INTEGER NOT NULL, PRIMARY KEY (ccy, hist_start, hist_end, version, data_hash))""",
+    """CREATE TABLE IF NOT EXISTS rolling (ccy TEXT NOT NULL, date TEXT NOT NULL, segment INTEGER NOT NULL, distance REAL,
+         threshold REAL, PRIMARY KEY (ccy, date))""",
+    """CREATE TABLE IF NOT EXISTS rolling_status (build_id INTEGER NOT NULL, ccy TEXT NOT NULL, state TEXT NOT NULL,
+         regime_start TEXT, segment INTEGER, hist_start TEXT, hist_end TEXT, threshold REAL, peg INTEGER, garch_ab REAL, nu REAL,
+         last_date TEXT, last_distance REAL, max_distance REAL, alarm_date TEXT, alarm_distance REAL, PRIMARY KEY (build_id, ccy))""",
     "CREATE INDEX IF NOT EXISTS online_ccy_date ON online (ccy, engine_version, date)",
     "CREATE INDEX IF NOT EXISTS rates_ccy_date ON rates (ccy, date)",
 ]

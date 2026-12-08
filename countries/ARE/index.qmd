@@ -22,10 +22,14 @@ lvl  <- level_ccy(con, CCY, rng$start)
 onl  <- online_ccy(con, CCY, bc$engine_version)
 al   <- alerts_ccy(con, CCY)
 rv   <- revisions_ccy(con, CCY)
+rset <- rolling_settings(con, B$build_id)
+rs   <- rolling_status_all(con, B$build_id); rs <- rs[rs$ccy == CCY, , drop = FALSE]
+ro   <- rolling_ccy(con, CCY)
 numeraire <- setting(con, B$build_id, "defaults.numeraire", numeric = FALSE)
 # the two downloadable tables are written next to the page from the database at render time
 write.csv(regimes_display(reg, regs), paste0(ISO3, "_regimes.csv"), row.names = FALSE)
 if (nrow(onl)) write.csv(onl[, setdiff(names(onl), "first_seen_build")], paste0(ISO3, "_online.csv"), row.names = FALSE)
+if (nrow(ro)) write.csv(ro, paste0(ISO3, "_daily_alarm.csv"), row.names = FALSE)
 make_country_downloads(con, B, ISO3)
 ```
 
@@ -39,11 +43,11 @@ cat(page_toolbar(con, B, ISO3))
 ```{r status}
 #| echo: false
 #| results: asis
-cat(status_text(st, al, bc))
+cat(paste0(status_text(st, al, bc), if (nrow(st) && st$status != "Data ended") rolling_status_text(rs) else ""))
 ```
 
 ::: {.lede}
-The basket weights of the `r CCY` are estimated on weekly returns measured against the `r numeraire`, with the US dollar, the yen, the euro and sterling as the basket. Two procedures run on the same data: a retrospective dating that places the breaks between regimes with the whole sample in hand, and an online filter that, each week, gives the probability that a new regime has begun and watches the residual variance for a change in the width of the band. The [methodology](../../methods.qmd) page sets out both. Sample: `r format(rng$start)` to `r format(rng$end)`.
+The basket weights of the `r CCY` are estimated on weekly returns measured against the `r numeraire`, with the US dollar, the yen, the euro and sterling as the basket. A retrospective dating places the breaks between regimes with the whole sample in hand. Two online detectors then watch the regime in force: a filter that, each week, gives the probability that a new regime has begun and watches the residual variance for a change in the width of the band, and a daily rolling-window alarm that compares the last six months of daily data with the first year of the regime. The [methodology](../../methods.qmd) page sets out both. Sample: `r format(rng$start)` to `r format(rng$end)`.
 :::
 
 ## `r CCY`/USD level
@@ -131,6 +135,22 @@ cat(variance_text(onl, bc))
 if (nrow(onl)) plot_variance(onl, al, bc, LOGO)
 ```
 
+## Daily rolling-window alarm
+
+```{r roll-text}
+#| echo: false
+#| results: asis
+cat(rolling_text(rs, rset))
+```
+
+```{r rolling}
+#| echo: false
+#| message: false
+#| warning: false
+#| column: page-right
+if (nrow(ro) && nrow(st) && st$status != "Data ended") plot_rolling(ro, al, LOGO)
+```
+
 ## Basket weights over time
 
 The step function is the weight estimated for each dated regime. The smooth line is the online filter's posterior mean each week, which uses only the data up to that week. The dashed lines are the dated breaks between regimes.
@@ -145,7 +165,7 @@ plot_weights_online(reg, onl, regs, bd, LOGO)
 
 ## Alert history
 
-Alerts of both rules: the probability rule, which reports the most probable start of the new regime, and the variance rule, which reports the direction of the change and the window within which it is claimed to lie.
+Alerts of all three rules: the probability rule, which reports the most probable start of the new regime; the variance rule, which reports the direction of the change and the window within which it is claimed to lie; and the daily alarm, which claims that the change lies within its 26-week window.
 
 ```{r alerts}
 #| echo: false
