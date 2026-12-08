@@ -2,8 +2,78 @@
 <feed xmlns="http://www.w3.org/2005/Atom">
   <title>Exchange rate regimes: revisions</title>
   <subtitle>Retrospective changes to dated regime breaks and to country statuses between builds</subtitle>
-  <link href="./feeds/revisions.xml" rel="self"/>
-  <id>./feeds/revisions.xml</id>
-  <updated>2026-12-03T00:00:00Z</updated>
+  <link href="https://xkdr.github.io/fx-regimes/feeds/revisions.xml" rel="self"/>
+  <id>https://xkdr.github.io/fx-regimes/feeds/revisions.xml</id>
+  <updated>2026-12-08T00:00:00Z</updated>
   <author><name>XKDR Forum</name></author>
+  <entry>
+    <title>United Arab Emirates (AED): break moved, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARE/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARE/2026-12-08/moved/1997-10-241997-09-19</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, the break dated 1997-10-24 moved to 1997-09-19.</summary>
+  </entry>
+  <entry>
+    <title>United Arab Emirates (AED): break moved, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARE/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARE/2026-12-08/moved/1998-04-241998-03-20</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, the break dated 1998-04-24 moved to 1998-03-20.</summary>
+  </entry>
+  <entry>
+    <title>Argentina (ARS): break removed, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARG/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARG/2026-12-08/removed/1995-07-07</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, the break dated 1995-07-07 was removed.</summary>
+  </entry>
+  <entry>
+    <title>Argentina (ARS): break removed, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARG/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARG/2026-12-08/removed/1996-01-05</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, the break dated 1996-01-05 was removed.</summary>
+  </entry>
+  <entry>
+    <title>Argentina (ARS): break added, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARG/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARG/2026-12-08/added/1996-09-06</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, a break dated 1996-09-06 was added.</summary>
+  </entry>
+  <entry>
+    <title>Argentina (ARS): break added, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARG/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARG/2026-12-08/added/1997-03-07</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, a break dated 1997-03-07 was added.</summary>
+  </entry>
+  <entry>
+    <title>Bulgaria (BGN): break moved, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/BGR/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/BGR/2026-12-08/moved/2026-05-152026-05-29</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, the break dated 2026-05-15 moved to 2026-05-29.</summary>
+  </entry>
+  <entry>
+    <title>Sri Lanka (LKR): status change, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/LKA/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/LKA/2026-12-08/status/New regimeVariance change</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, status changed from 'New regime' to 'Variance change'.</summary>
+  </entry>
+  <entry>
+    <title>Mexico (MXN): status change, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/MEX/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/MEX/2026-12-08/status/Variance changeNew regime</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, status changed from 'Variance change' to 'New regime'.</summary>
+  </entry>
+  <entry>
+    <title>Philippines (PHP): status change, build of 2026-12-08</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/PHL/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/PHL/2026-12-08/status/New regimeStable</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-08, status changed from 'New regime' to 'Stable'.</summary>
+  </entry>
 </feed>
