@@ -96,10 +96,14 @@ regimes. The table and its CSV download use the same labels (`Regime`, `Observat
 ## Downloads
 
 Every page carries the same toolbar: `Data through`, `Updated`, `Next update`, and two
-buttons. On the front page the packages cover all countries; on a country page they cover
-that country only. `Download dataset` gives a zip of CSVs and a manifest. `Download code`
-gives a self-contained zip with that country's inputs, settings, reproduction script and
-expected outputs. The zips are written next to the page at render time and are not committed.
+buttons. `Next update` is the first BIS release in its
+[release calendar](https://data.bis.org/feed.xml) after the build, so it names the next date
+BIS should publish, not a fixed interval; `updates.cadence_days` in `config.yml` is only the
+fallback when the calendar cannot be read. On the front page the packages cover all countries;
+on a country page they cover that country only. `Download dataset` gives a zip of CSVs and a
+manifest. `Download code` gives a self-contained zip with that country's inputs, settings,
+reproduction script and expected outputs. The zips are written next to the page at render time
+and are not committed.
 
 ## Exporting
 
@@ -121,6 +125,13 @@ be started by hand from the Actions tab. It first calls `julia/check_bis.jl`:
   touching the site.
 - If the hash changed, the workflow rebuilds the database and the pages, deploys, and only then
   saves the new state and commits the regenerated country pages and feeds back to `main`.
+
+The toolbar's `Next update` comes from BIS's release calendar, not from the run schedule. The
+pages read `https://data.bis.org/feed.xml` (cached in `data/bis_calendar.json`) and show the
+first release published after the build, so the label tracks the actual publication dates —
+including the occasional Wednesday, such as 23 December — without claiming a release whose
+data the site has not fetched. The feed does not trigger the workflow: only the hash check can
+see whether the data changed.
 
 `data/err.sqlite` is not in git. The workflow restores it from the Actions cache and, when the
 cache is empty, from `err.sqlite.gz` attached to the `state` release. It refuses to build

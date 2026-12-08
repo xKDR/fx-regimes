@@ -27,7 +27,9 @@ anchor_areas:
 bis:
   from: 1990-01-01
 
-# Page toolbar: the next update shown on every page is the build date plus this many days.
+# Page toolbar: `Next update` is the first BIS release after the build, read from
+# https://data.bis.org/feed.xml and cached in data/bis_calendar.json. This many days is the
+# fallback when the calendar cannot be read.
 updates:
   cadence_days: 7
 

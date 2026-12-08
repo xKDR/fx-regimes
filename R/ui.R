@@ -22,7 +22,91 @@ cadence_days <- function(con, build_id) {
   if (is.null(v) || !length(v) || is.na(v)) 14L else as.integer(v)
 }
 
+# ---- next BIS release, from the release calendar -----------------------------------------
+# The feed at data.bis.org/feed.xml is a calendar of publication dates, not a data signal:
+# the update workflow still downloads and hashes the data before rebuilding. The date shown
+# is the first release in the calendar after the build, so the page cannot promise a release
+# whose data it has not fetched. `updates.cadence_days` is only the fallback when the feed
+# and its cache are both unreadable.
+BIS_FEED_URL <- "https://data.bis.org/feed.xml"
+BIS_FEED_TOPIC <- "XRU"          # WS_XRU, the only BIS dataflow this site reads
+BIS_RELEASE_HOUR <- 10           # GMT, the pubDate time of every XRU release
+BIS_CALENDAR_DAYS <- 7           # refresh the cached calendar after this many days
+
+bis_calendar_path <- function() file.path(dirname(err_db_path()), "bis_calendar.json")
+
+# Download the feed as text; a short timeout keeps an unreachable host from stalling a render.
+bis_feed_text <- function(url = BIS_FEED_URL, timeout = 10) {
+  old <- options(timeout = timeout)
+  on.exit(options(old), add = TRUE)
+  paste(readLines(url, warn = FALSE), collapse = "\n")
+}
+
+# One pubDate ("Thu, 10 Dec 2026 10:00:00 GMT") as UTC, parsed without locale-dependent names.
+bis_pubdate <- function(x) {
+  m <- regmatches(x, regexec("([0-9]{2}) ([A-Za-z]{3}) ([0-9]{4}) ([0-9]{2}):([0-9]{2}):([0-9]{2})", x))[[1]]
+  if (length(m) < 7) return(as.POSIXct(NA, tz = "UTC"))
+  mon <- match(tolower(m[3]), tolower(month.abb))
+  if (is.na(mon)) return(as.POSIXct(NA, tz = "UTC"))
+  as.POSIXct(sprintf("%s-%02d-%s %s:%s:%s", m[4], mon, m[2], m[5], m[6], m[7]), tz = "UTC")
+}
+
+# Release dates for the site's dataflow, oldest first. Items for other BIS topics are dropped.
+bis_feed_releases <- function(text) {
+  items <- regmatches(text, gregexpr("(?s)<item>.*?</item>", text, perl = TRUE))[[1]]
+  items <- items[grepl(paste0("/topics/", BIS_FEED_TOPIC), items, fixed = TRUE)]
+  if (!length(items)) return(as.Date(character()))
+  stamps <- sub(".*<pubDate>([^<]+)</pubDate>.*", "\\1", items)
+  parsed <- do.call(c, lapply(stamps, bis_pubdate))
+  as.Date(sort(unique(parsed[!is.na(parsed)])), tz = "UTC")
+}
+
+# Read the cached calendar; NULL when there is none or it is unreadable.
+bis_calendar_read <- function(path = bis_calendar_path()) {
+  if (!file.exists(path)) return(NULL)
+  tryCatch(jsonlite::fromJSON(path), error = function(e) NULL)
+}
+
+# Cache the dates so a full render fetches the feed once, not once per page.
+bis_calendar_write <- function(dates, path = bis_calendar_path()) {
+  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  obj <- list(fetched_at = format(Sys.Date()), url = BIS_FEED_URL, topic = BIS_FEED_TOPIC,
+              releases = format(sort(unique(dates))))
+  tmp <- paste0(path, ".tmp")
+  writeLines(jsonlite::toJSON(obj, auto_unbox = TRUE, pretty = TRUE), tmp)
+  file.rename(tmp, path)
+}
+
+# Known release dates: the feed when the cache is stale, otherwise the cache, with the cache
+# as the last resort when the download fails.
+bis_calendar <- function(refresh = FALSE) {
+  cache <- bis_calendar_read()
+  cached <- if (is.null(cache) || is.null(cache$releases)) as.Date(character()) else as.Date(cache$releases)
+  age <- if (is.null(cache) || is.null(cache$fetched_at)) Inf else as.numeric(Sys.Date() - as.Date(cache$fetched_at))
+  if (!refresh && is.finite(age) && age < BIS_CALENDAR_DAYS && length(cached)) return(cached)
+  text <- tryCatch(bis_feed_text(), error = function(e) NULL)
+  fresh <- if (is.null(text)) as.Date(character()) else tryCatch(bis_feed_releases(text), error = function(e) as.Date(character()))
+  if (length(fresh)) {
+    try(bis_calendar_write(fresh), silent = TRUE)
+    return(fresh)
+  }
+  cached
+}
+
+# First release published after the build: the next date the site can honestly promise.
+bis_next_release <- function(built_at, releases = bis_calendar()) {
+  if (!length(releases)) return(as.Date(NA))
+  built <- as.POSIXct(gsub("T", " ", substr(as.character(built_at[1]), 1, 19)), tz = "UTC")
+  if (is.na(built)) return(as.Date(NA))
+  published <- as.POSIXct(paste(format(releases), sprintf("%02d:00:00", BIS_RELEASE_HOUR)), tz = "UTC")
+  upcoming <- releases[!is.na(published) & published > built]
+  if (!length(upcoming)) return(as.Date(NA))
+  min(upcoming)
+}
+
 next_update_date <- function(con, build) {
+  from_calendar <- tryCatch(bis_next_release(build$built_at), error = function(e) as.Date(NA))
+  if (!is.na(from_calendar)) return(from_calendar)
   as.Date(substr(build$built_at[1], 1, 10)) + cadence_days(con, build$build_id)
 }
 
