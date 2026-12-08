@@ -2,7 +2,9 @@
 
 A Quarto website that dates the de facto exchange rate regimes of emerging-market and
 developing-economy currencies and watches, week by week, for the next change. Computation is
-in Julia; the pages only read the results.
+in Julia; the pages only read the results. The dating uses
+[FXRegime.jl](https://github.com/xKDR/FXRegime.jl), a Julia port of the R package `fxregime`
+that returns the same break dates and coefficients and is much faster.
 
 - Site: https://xkdr.github.io/fx-regimes/
 - Repository: https://github.com/xKDR/fx-regimes

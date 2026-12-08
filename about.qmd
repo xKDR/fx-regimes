@@ -39,7 +39,7 @@ The two download buttons on every page package the output. *Download dataset* gi
 
 ## Code
 
-The site is built with Julia, which downloads the data and runs the dating and the online filter, and R, which reads the database and draws the pages. The dating is implemented in [`FXRegime.jl`](https://github.com/xKDR/FXRegime.jl). The source for the site, including the configuration that determines which currencies are covered and how the detectors are tuned, is at [`xKDR/fx-regimes`](https://github.com/xKDR/fx-regimes). Corrections and comments are welcome in the [issue tracker](https://github.com/xKDR/fx-regimes/issues).
+The site is built with Julia, which downloads the data and runs the dating and the online filter, and R, which reads the database and draws the pages. The dating is implemented in the current version of [`FXRegime.jl`](https://github.com/xKDR/FXRegime.jl), a Julia port of the R package `fxregime`. It reproduces the R break dates and coefficients, and it is much faster: in the package's benchmark, dating the Chinese yuan over 1,014 daily observations takes 0.06 s against 161 s in R. The source for the site, including the configuration that determines which currencies are covered and how the detectors are tuned, is at [`xKDR/fx-regimes`](https://github.com/xKDR/fx-regimes). Corrections and comments are welcome in the [issue tracker](https://github.com/xKDR/fx-regimes/issues).
 
 ## Citing
 
