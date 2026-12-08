@@ -24,7 +24,7 @@ bibliography: err.bib
 website:
   title: "Exchange rate regimes"
   site-url: "https://xkdr.github.io/fx-regimes/"
-  favicon: "XKDRORGFILES/favicon.png"
+  favicon: "XKDRORGFILES/logo.svg"
   navbar:
     logo: "XKDRORGFILES/XKDR_Logomark_RGB_Full_Colour.png"
     background: light
@@ -50,10 +50,10 @@ website:
       **XKDR Forum.** De facto exchange rate regimes for emerging-market currencies,
       dated with hindsight and watched week by week.
     right: |
-      [Alerts feed](/feeds/alerts.xml)  
-      [Revisions feed](/feeds/revisions.xml)  
-      [Methodology](/methods.qmd)  
-      [About](/about.qmd)  
+      [Alerts feed](/feeds/alerts.xml)
+      [Revisions feed](/feeds/revisions.xml)
+      [Methodology](/methods.qmd)
+      [About](/about.qmd)
       [Source](https://github.com/xKDR/fx-regimes)
 
 format:
