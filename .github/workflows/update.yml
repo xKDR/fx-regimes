@@ -26,6 +26,7 @@ concurrency:
 
 permissions:
   contents: write    # release asset and the generated-file commit
+  actions: write     # deleting stale Pages artifacts from earlier attempts
   pages: write
   id-token: write
   issues: write
@@ -121,10 +122,40 @@ jobs:
         if: steps.check.outputs.changed == 'true'
         run: quarto render
 
+      # Artifacts belong to the whole run, not to an individual attempt. Without
+      # this, re-running failed jobs uploads a second artifact named
+      # `github-pages`, and deploy-pages refuses to run when it sees more than one.
+      - name: Delete stale Pages artifacts from earlier attempts
+        if: steps.check.outputs.changed == 'true' && github.run_attempt > 1
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name == "github-pages") | .id' |
+          while read -r id; do
+            echo "Deleting stale github-pages artifact $id"
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
+
       - uses: actions/upload-pages-artifact@v3
         if: steps.check.outputs.changed == 'true'
         with:
           path: _site
+
+      # The artifacts API is eventually consistent: the deploy step can run
+      # milliseconds after the upload finalizes and still see zero artifacts.
+      - name: Wait for the Pages artifact to be listed
+        if: steps.check.outputs.changed == 'true'
+        run: |
+          for i in $(seq 1 24); do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+              --jq '[.artifacts[] | select(.name == "github-pages")] | length')
+            echo "attempt $i: $count github-pages artifact(s) listed"
+            if [ "$count" -eq 1 ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Expected one github-pages artifact, found $count."
+          exit 1
 
       - name: Deploy
         id: deploy
