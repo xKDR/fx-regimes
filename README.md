@@ -10,9 +10,10 @@ in Julia; the pages only read the results.
 ## Building the site
 
 The site is rebuilt automatically. `.github/workflows/update.yml` asks BIS once a day whether
-the data changed and stops without touching the site when they did not. The commands below are
-for a local build or a manual rebuild; the scheduled update does not run on a developer's
-machine.
+the data changed and stops without touching the site when they did not. A push to `main` that
+changes the site sources instead runs `.github/workflows/site.yml`, which restores the existing
+database, renders and deploys without polling BIS. The commands below are for a local build or
+a manual rebuild; the scheduled update does not run on a developer's machine.
 
 Two commands, run from the repository root:
 
@@ -136,8 +137,15 @@ update a GitHub issue titled "Scheduled update failed".
 ## Publishing
 
 The site is deployed from the workflow with GitHub's Pages artifact deployment, so nothing is
-pushed to `gh-pages` and `_site/` is not committed. To deploy by hand, run the `update`
-workflow with `force` enabled.
+pushed to `gh-pages` and `_site/` is not committed. Two workflows publish, and they share a
+concurrency group so they never deploy over each other:
+
+- `site.yml` runs on a push to `main` that changes the site sources. It restores
+  `data/err.sqlite` from the `state` release, renders and deploys. It skips pushes from the
+  Actions bot, because `update.yml` has already deployed those generated files.
+- `update.yml` owns data changes: it polls BIS, rebuilds the database in Julia, renders,
+  deploys, and only then commits the regenerated files. To force a deploy by hand, run it with
+  `force` enabled.
 
 The deployed address is set in two places, and both must agree with the Pages URL:
 `site_url` in `config.yml` (absolute links in the feeds) and `site-url` in `_quarto.yml`
