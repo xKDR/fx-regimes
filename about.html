@@ -577,7 +577,7 @@ window.Quarto = {
 </section>
 <section id="data" class="level2">
 <h2 class="anchored" data-anchor-id="data">Data</h2>
-<p>The inputs are the BIS bilateral exchange rates against the US dollar, sampled weekly. A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.</p>
+<p>The inputs are the BIS bilateral exchange rates against the US dollar (BIS WS_XRU 1.0), sampled weekly. The data are published by the Bank for International Settlements <span class="citation" data-cites="bisdata">(<a href="#ref-bisdata" role="doc-biblioref">Bank for International Settlements 2026</a>)</span> and are used under the <a href="https://data.bis.org/help/legal">BIS terms of use</a>. A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.</p>
 <p>The two download buttons on every page package the output. <em>Download dataset</em> gives the status table, the dated regimes and a manifest. <em>Download code</em> gives a self-contained bundle for one currency: its inputs, the settings used, a reproduction script and the expected output. The bundles are generated at render time, so they always match the page they sit on.</p>
 </section>
 <section id="code" class="level2">
@@ -607,7 +607,7 @@ Bai, Jushan, and Pierre Perron. 1998. <span>“Estimating and Testing Linear Mod
 Balasubramaniam, Vimal, Ila Patnaik, and Ajay Shah. 2011. <span>“Who Cares about the Chinese Yuan?”</span> Working Paper. New Delhi, India: <span>National Institute of Public Finance and Policy</span>.
 </div>
 <div id="ref-bisdata" class="csl-entry" role="listitem">
-Bank for International Settlements. 2026. <span>“Bilateral Exchange Rates.”</span> <a href="https://data.bis.org/topics/XRU/data">https://data.bis.org/topics/XRU/data</a>.
+Bank for International Settlements. 2026. <span>“Bilateral Exchange Rates, BIS WS_XRU 1.0.”</span> <a href="https://data.bis.org/topics/XRU/data">https://data.bis.org/topics/XRU/data</a>.
 </div>
 <div id="ref-calvo2002fear" class="csl-entry" role="listitem">
 Calvo, Guillermo A, and Carmen M Reinhart. 2002. <span>“Fear of Floating.”</span> <em>The Quarterly Journal of Economics</em> 117 (2): 379–408.
