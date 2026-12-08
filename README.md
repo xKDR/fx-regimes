@@ -1,8 +1,11 @@
 # Exchange rate regimes
 
-A Quarto website that dates the de facto exchange rate regimes of emerging market currencies
-and watches, week by week, for the next change. Computation is in Julia; the pages only read
-the results.
+A Quarto website that dates the de facto exchange rate regimes of emerging-market and
+developing-economy currencies and watches, week by week, for the next change. Computation is
+in Julia; the pages only read the results.
+
+- Site: https://xkdr.github.io/fx-regimes/
+- Repository: https://github.com/xKDR/fx-regimes
 
 ## Building the site
 
@@ -10,7 +13,7 @@ Two commands, run from the repository root:
 
 ```sh
 julia --project=julia julia/build.jl     # fetch BIS data, date, filter, log, feeds, pages
-~/opt/quarto/bin/quarto render           # render the site from the database
+quarto render                            # render the site from the database
 ```
 
 The first command needs Julia 1.12 and, the first time, an internet connection to install the
@@ -89,6 +92,20 @@ expected outputs. The zips are written next to the page at render time and are n
 reproduces one currency's dating and filter from the stored returns and writes the two tables
 to `data/export/`. The country pages also offer their dated-regime table and filter output as
 CSV, written next to the page at render time.
+
+## Publishing
+
+The site is published from the `gh-pages` branch and served at
+https://xkdr.github.io/fx-regimes/. `_site/` is build output and is not committed.
+
+```sh
+quarto render
+quarto publish gh-pages --no-render
+```
+
+The deployed address is set in two places, and both must agree with the Pages URL:
+`site_url` in `config.yml` (absolute links in the feeds) and `site-url` in `_quarto.yml`
+(the sitemap and canonical links).
 
 ## Notifications
 

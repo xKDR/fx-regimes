@@ -1,6 +1,8 @@
 /.quarto/
 **/*.quarto_ipynb
 /_site/
+.DS_Store
+**/.DS_Store
 # the database and everything derived from it at build or render time
 /data/err.sqlite
 /data/err.sqlite-*

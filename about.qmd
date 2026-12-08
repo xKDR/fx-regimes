@@ -6,6 +6,14 @@ title: "About"
 
 The exchange rate is one of the most important prices in an economy. It acts as an automatic stabiliser and affects all aspects of finance, from trade to foreign flows. Macro traders, central bankers and other finance professionals are therefore interested in the de facto exchange rate decisions of central banks, which can differ from the regime a country announces [@calvo2002fear; @ilzetzki2022rethinking].
 
+This site estimates those decisions for the currencies of emerging market and developing economies. For each currency it asks three questions. Which major currencies does it track, and in what proportions? When did that basket change? Is it changing now?
+
+## What the site reports
+
+Every currency carries a status. *New regime* means the online filter has called a change in the basket within the past six months. *Change likely* means the probability of a change is high but has not yet crossed the alert rule. *Variance change* means the basket is unchanged but the width of the band around it has moved. *Stable* means neither detector has fired. *Data ended* marks a currency whose BIS series has stopped, so it is no longer monitored.
+
+Each country page gives the current basket weights and $R^2$, the dated regimes with their dates and coefficients, the online probability of a change at several horizons, and the underlying tables as CSV. The [home page](index.qmd) ranks every currency by status and draws the dated regimes on a timeline. Two feeds carry the output: the [alerts feed](feeds/alerts.xml) for calls made in real time, and the [revisions feed](feeds/revisions.xml) for retrospective changes to the dating. [Subscribe](subscribe.qmd) explains how to receive either by email.
+
 ## Methodology
 
 Following @zeileis2010testing, the de facto regime of a currency is inferred by regressing its returns on the returns of a basket of major currencies, with all rates measured against a neutral numeraire currency, as in @frankel1994yen. The coefficients are the basket weights: a weight on the US dollar close to one with a high $R^2$ points to a dollar peg, while small weights and a low $R^2$ point to a float.
@@ -22,6 +30,24 @@ Default settings used on this website:
 ### Detecting a new regime online
 
 Dating is retrospective: it places breaks where they most probably were, given everything observed since. The online filter is prospective: each week it gives the probability that the regime in force has ended, using only the data to that week, so what it reports is never revised. The [methodology](methods.qmd) page sets out both procedures and the alert rule. Every country page lets you download the dated-regime table and the filter output, and the repository holds the code that produced them, so each result can be reproduced. Earlier applications of this approach to the role of the renminbi as an anchor currency include @balasubramaniam2011yuan and @balasubramaniam2020.
+
+## Data
+
+The inputs are the BIS bilateral exchange rates against the US dollar, sampled weekly. A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.
+
+The two download buttons on every page package the output. *Download dataset* gives the status table, the dated regimes and a manifest. *Download code* gives a self-contained bundle for one currency: its inputs, the settings used, a reproduction script and the expected output. The bundles are generated at render time, so they always match the page they sit on.
+
+## Code
+
+The site is built with Julia, which downloads the data and runs the dating and the online filter, and R, which reads the database and draws the pages. The dating is implemented in [`FXRegime.jl`](https://github.com/xKDR/FXRegime.jl). The source for the site, including the configuration that determines which currencies are covered and how the detectors are tuned, is at [`xKDR/fx-regimes`](https://github.com/xKDR/fx-regimes). Corrections and comments are welcome in the [issue tracker](https://github.com/xKDR/fx-regimes/issues).
+
+## Citing
+
+If you use the dated regimes, cite the site:
+
+> XKDR Forum. 2026. *Exchange rate regimes*. https://xkdr.github.io/fx-regimes/.
+
+The dating follows @zeileis2010testing and @bai1998estimating; the alert rule and the variance detector are described on the [methodology](methods.qmd) page.
 
 ## Contributors
 

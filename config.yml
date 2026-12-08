@@ -166,8 +166,8 @@ bocpd:
     recent_weeks: 26      # "New regime" / "Variance change" if an alert fired within this many weeks of the last observation
     stale_weeks: 52       # "Data ended" if a country's series stops this many weeks before the newest data
 
-# Deployed address of the site, used for absolute links in the feeds. Leave empty until known.
-site_url: ""
+# Deployed address of the site, used for absolute links in the feeds.
+site_url: "https://xkdr.github.io/fx-regimes/"
 
 # Email sign-up. The site is static, so addresses are held by a newsletter service that sends each
 # new feed entry by email (RSS-to-email). Buttondown is the default: create one newsletter per feed,

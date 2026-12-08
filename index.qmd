@@ -29,7 +29,27 @@ make_global_downloads(con, B)
 cat(page_toolbar(con, B))
 ```
 
-Which major currencies does each emerging market currency track, when did that change, and is it changing now? For each emerging-market currency on the map the basket weights on the US dollar, the yen, the euro and sterling are estimated week by week, the dates at which the basket changed are dated with hindsight, and an online filter gives the current probability that a new regime has begun, and a second detector watches the width of the band. The map also marks the countries that issue the four anchor currencies, the numeraire, and the developed economies for which the BIS publishes data but which are outside the sample. Hover over a country for its status; click to open its page. The [methodology](methods.qmd) page describes the procedures, and the [subscribe](subscribe.qmd) page offers two feeds: new alerts, and retrospective revisions.
+::: {.hero}
+::: {.hero-copy}
+::: {.lede}
+Which major currencies does each emerging market currency track, when did that change, and is it changing now? For each emerging-market currency on the map the basket weights on the US dollar, the yen, the euro and sterling are estimated week by week, the dates at which the basket changed are dated with hindsight, and an online filter gives the current probability that a new regime has begun, and a second detector watches the width of the band. The map also marks the countries that issue the four anchor currencies, the numeraire, and the developed economies for which the BIS publishes data but which are outside the sample. Hover over a country for its status; click to open its page.
+:::
+
+::: {.cta}
+[Download dataset](err_data.zip){.btn}
+[Read the methodology](methods.qmd){.btn .ghost}
+[Follow the alerts](feeds/alerts.xml){.cta-link}
+:::
+:::
+
+```{r hero-stats}
+#| echo: false
+#| results: asis
+cat(hero_stats(st, B, n_new, n_var, n_likely))
+```
+:::
+
+<div class="pixels"></div>
 
 ```{r map}
 #| echo: false
@@ -42,7 +62,7 @@ plot_map(st, k, "XKDRORGFILES/XKDR_Logomark_RGB_Full_Colour.png", map_extra)
 #| echo: false
 #| results: asis
 cat(map_legend())
-cat(sprintf("\n\nData to %s. %d emerging-market currencies analysed: %d with a new regime, %d with a change in variance only, %d where a change is likely, %d stable, %d whose published series has ended and which are no longer monitored. The map also shows the anchor-currency countries, the numeraire and the developed economies with BIS data that are outside the sample.\n", format(as.Date(B$data_end)), nrow(st), n_new, n_var, n_likely, n_stable, n_ended))
+cat(sprintf("\n\nData to %s. %d emerging-market currencies analysed: %d with a new regime, %d with a change in variance only, %d where a change is likely, %d stable, %d whose published series has ended and which are no longer monitored. The map also shows the anchor-currency countries, the numeraire and the developed economies with BIS data that are outside the sample.\n", format(as.Date(B$data_end), "%d %b %Y"), nrow(st), n_new, n_var, n_likely, n_stable, n_ended))
 ```
 
 ## Status of every currency
@@ -72,6 +92,12 @@ Each cell is one dated regime, shaded by the explanatory power of the basket reg
 #| message: false
 #| warning: false
 plot_timeline(reg, st$iso3, ev, "XKDRORGFILES/XKDR_Logomark_RGB_Full_Colour.png")
+```
+
+```{r timeline-key}
+#| echo: false
+#| results: asis
+cat(timeline_key(ev))
 ```
 
 ```{r close}

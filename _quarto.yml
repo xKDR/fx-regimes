@@ -10,6 +10,7 @@ project:
     - "countries/**/*.csv"
     - "countries/**/*.zip"
     - "feeds/*.xml"
+    - robots.txt
     - err_regimes_all.csv
     - err_status.csv
     - err_data.zip
@@ -22,9 +23,12 @@ bibliography: err.bib
 
 website:
   title: "Exchange rate regimes"
+  site-url: "https://xkdr.github.io/fx-regimes/"
+  favicon: "XKDRORGFILES/favicon.png"
   navbar:
     logo: "XKDRORGFILES/XKDR_Logomark_RGB_Full_Colour.png"
-    background: primary
+    background: light
+    pinned: false
     left:
       - href: index.qmd
         text: Home
@@ -42,8 +46,15 @@ website:
     style: "docked"
     background: light
   page-footer:
-    left: "XKDR Forum."
-    right: "[Alerts feed](feeds/alerts.xml) · [Revisions feed](feeds/revisions.xml)"
+    left: |
+      **XKDR Forum.** De facto exchange rate regimes for emerging-market currencies,
+      dated with hindsight and watched week by week.
+    right: |
+      [Alerts feed](/feeds/alerts.xml)  
+      [Revisions feed](/feeds/revisions.xml)  
+      [Methodology](/methods.qmd)  
+      [About](/about.qmd)  
+      [Source](https://github.com/xKDR/fx-regimes)
 
 format:
   html:
@@ -52,3 +63,8 @@ format:
     css: styles.css
     citations-hover: true
     link-citations: true
+    include-in-header:
+      text: |
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Merriweather:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">

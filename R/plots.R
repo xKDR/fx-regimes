@@ -5,13 +5,28 @@
 # ---------------------------------------------------------------------------
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
-emde_font <- "Latin Modern Roman"
-# Categorical palette (validated for adjacent-pair colour-vision separation): one slot per basket currency
-tol_bright <- c(USD = "#2a78d6", JPY = "#eb6834", EUR = "#1baf7a", GBP = "#eda100", "#e87ba4", "#008300", "#6250d6")
-# Status palette (validated all-pairs; labels always accompany the colour)
-status_cols <- c("New regime" = "#e34948", "Variance change" = "#6250d6", "Change likely" = "#eda100", "Stable" = "#1baf7a", "Data ended" = "#9a9a9a", "Not available" = "#d0d0d0")
-# Countries shown on the map but not analysed (config.yml `map`)
-map_extra_cols <- c("Anchor currency" = "#1d2f66", "Numeraire" = "#0f6b6b", "Developed, not analysed" = "#5b7f99")
+emde_font <- "Montserrat, system-ui, sans-serif"
+emde_ink <- "#000000"
+emde_paper <- "#f2f1f0"
+emde_grey <- "#4b4b4b"
+emde_soft <- "#d6d6d6"
+emde_coral <- "#f57d6a"
+# Categorical palette for the four basket currencies: one distinct hue each, so no
+# two lines read as shades of the same colour. USD keeps the brand coral.
+currency_cols <- c(USD = emde_coral, JPY = "#1f1f1f", EUR = "#0072b2", GBP = "#009e73")
+tol_bright <- c(currency_cols, "#e0a458", "#0f6b6b", "#7b5ea7")
+# Timeline events: six hues far apart on the wheel, so the dashed rules stay
+# distinguishable over every shade of the blue R-squared ramp.
+timeline_event_cols <- c("#e69f00", "#d55e00", "#6a4c93", "#009e73", "#cc79a7", "#1f1f1f")
+# Status palette: one hue per status, so neighbouring countries never look alike.
+# The same values appear as CSS variables in styles.css, for the legend badges.
+status_cols <- c("New regime" = emde_coral, "Variance change" = "#7b4f9e", "Change likely" = "#e0a458", "Stable" = "#9dc3a6", "Data ended" = "#8a8a8a", "Not available" = "#e9e9e9")
+# Filled countries are outlined in paper; the two palest fills get a soft outline
+# so they still separate from land and ocean.
+status_line_cols <- c("New regime" = emde_paper, "Variance change" = emde_paper, "Change likely" = emde_paper, "Stable" = emde_paper, "Data ended" = emde_paper, "Not available" = emde_soft)
+# Countries shown on the map but not analysed (config.yml `map`): a separate cool
+# family, pale enough to sit behind the analysed countries without being grey.
+map_extra_cols <- c("Anchor currency" = "#a8bdd4", "Numeraire" = "#1f7a7a", "Developed, not analysed" = "#d6d0c4")
 map_extra_css  <- c("Anchor currency" = "status-anchor", "Numeraire" = "status-numeraire", "Developed, not analysed" = "status-developed")
 map_extra_order <- c("Developed, not analysed", "Numeraire", "Anchor currency")
 map_extra_labels <- c(
@@ -29,20 +44,25 @@ online_beta_cols <- c(USD = "beta_usd", JPY = "beta_jpy", EUR = "beta_eur", GBP 
 xkdr_theme <- function(base_size = 10) {
   ggplot2::theme_bw(base_family = emde_font, base_size = base_size) +
     ggplot2::theme(
-      panel.grid.major.x = ggplot2::element_blank(),
-      panel.grid.major.y = ggplot2::element_line(colour = "grey92", linewidth = 0.25),
-      panel.grid.minor   = ggplot2::element_blank(),
-      panel.border       = ggplot2::element_blank(),
-      axis.line          = ggplot2::element_line(colour = "black", linewidth = 0.5),
-      axis.ticks.length  = ggplot2::unit(0.15, "cm"),
-      axis.ticks         = ggplot2::element_line(color = "black", linewidth = 0.5),
-      axis.text.x        = ggplot2::element_text(size = base_size, color = "black", margin = ggplot2::margin(t = 7)),
-      axis.text.y        = ggplot2::element_text(size = base_size, color = "black", margin = ggplot2::margin(r = 7)),
-      axis.title.y       = ggplot2::element_text(size = base_size, color = "black", margin = ggplot2::margin(r = 6)),
-      plot.margin        = ggplot2::margin(t = 6, r = 8, b = 6, l = 6, unit = "pt"),
-      legend.background  = ggplot2::element_blank(),
-      legend.key         = ggplot2::element_blank(),
-      legend.text        = ggplot2::element_text(size = base_size - 2, color = "black")
+      plot.background     = ggplot2::element_rect(fill = emde_paper, colour = NA),
+      panel.background    = ggplot2::element_rect(fill = emde_paper, colour = NA),
+      panel.grid.major.x  = ggplot2::element_blank(),
+      panel.grid.major.y  = ggplot2::element_line(colour = emde_soft, linewidth = 0.25),
+      panel.grid.minor    = ggplot2::element_blank(),
+      panel.border        = ggplot2::element_blank(),
+      axis.line           = ggplot2::element_line(colour = emde_ink, linewidth = 0.5),
+      axis.ticks.length   = ggplot2::unit(0.15, "cm"),
+      axis.ticks          = ggplot2::element_line(color = emde_ink, linewidth = 0.5),
+      axis.text.x         = ggplot2::element_text(size = base_size, color = emde_ink, family = emde_font, margin = ggplot2::margin(t = 7)),
+      axis.text.y         = ggplot2::element_text(size = base_size, color = emde_ink, family = emde_font, margin = ggplot2::margin(r = 7)),
+      axis.title.x        = ggplot2::element_text(size = base_size, color = emde_ink, family = emde_font),
+      axis.title.y        = ggplot2::element_text(size = base_size, color = emde_ink, family = emde_font, margin = ggplot2::margin(r = 6)),
+      plot.title          = ggplot2::element_text(family = emde_font, face = "bold", colour = emde_ink, size = base_size + 2),
+      plot.margin         = ggplot2::margin(t = 6, r = 8, b = 6, l = 6, unit = "pt"),
+      legend.background   = ggplot2::element_blank(),
+      legend.key          = ggplot2::element_blank(),
+      legend.text         = ggplot2::element_text(size = base_size - 2, color = emde_ink, family = emde_font),
+      text                = ggplot2::element_text(family = emde_font, colour = emde_ink)
     )
 }
 
@@ -50,10 +70,14 @@ add_xkdr_branding <- function(ply_obj, logo, extra_annotations = list()) {
   logo_uri <- knitr::image_uri(logo)
   ply_obj |>
     plotly::layout(
+      paper_bgcolor = emde_paper,
+      plot_bgcolor = emde_paper,
+      font = list(family = emde_font, color = emde_ink),
+      legend = list(font = list(size = 10, family = emde_font), bgcolor = "rgba(0,0,0,0)"),
       images = list(list(source = logo_uri, xref = "paper", yref = "paper", x = 0.98, y = -0.03, sizex = 0.075, sizey = 0.075,
                          xanchor = "right", yanchor = "top", opacity = 1)),
       annotations = c(list(list(x = 1, y = -0.12, text = "Source: XKDR Forum", showarrow = FALSE, xref = "paper", yref = "paper",
-                               xanchor = "right", yanchor = "top", font = list(size = 14, color = "#6c757d", family = emde_font))),
+                               xanchor = "right", yanchor = "top", font = list(size = 12, color = emde_grey, family = emde_font))),
                       extra_annotations)
     ) |>
     plotly::config(displaylogo = FALSE)
@@ -102,7 +126,7 @@ break_annotations <- function(bd, df) {
     list(x = as.numeric(bd[i]), y = if (high[i]) 0.02 else 0.98, xref = "x", yref = "paper",
          text = format(bd[i], "%Y-%m"), showarrow = FALSE, textangle = -90, xanchor = "right",
          yanchor = if (high[i]) "bottom" else "top",
-         font = list(color = "grey50", size = 16, family = emde_font))
+         font = list(color = emde_grey, size = 14, family = emde_font))
   })
 }
 
@@ -111,8 +135,8 @@ break_annotations <- function(bd, df) {
 plot_level <- function(level, bd, label, logo) {
   df <- level
   p <- ggplot2::ggplot(df, ggplot2::aes(x = date, y = rate)) +
-    ggplot2::geom_line(linewidth = 2 / ggplot2::.pt, color = "#EE6677") +
-    ggplot2::geom_vline(xintercept = as.numeric(bd), color = "grey50", linetype = "dashed", linewidth = 0.5) +
+    ggplot2::geom_line(linewidth = 2 / ggplot2::.pt, color = emde_coral) +
+    ggplot2::geom_vline(xintercept = as.numeric(bd), color = emde_ink, linetype = "dashed", linewidth = 0.45) +
     ggplot2::labs(x = NULL, y = label) +
     xkdr_theme(16) +
     ggplot2::scale_y_continuous(labels = scales::label_comma(), expand = ggplot2::expansion(mult = c(0.04, 0.04)))
@@ -144,7 +168,7 @@ plot_fit_stat <- function(reg, bd, value, label, ylab, colour, logo, limits = NU
   d$hover <- sprintf("%s to %s<br>n = %d<br>%s = %s", format(d$start), format(d$end), d$n_obs, label,
                      ifelse(is.na(d$value), "n/a", sprintf("%.3f", d$value)))
   p <- ggplot2::ggplot(d, ggplot2::aes(x = date, y = value)) +
-    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = "grey85", linetype = "dashed", linewidth = 0.35) +
+    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = emde_soft, linetype = "dashed", linewidth = 0.35) +
     ggplot2::geom_line(ggplot2::aes(text = hover), linewidth = 2 / ggplot2::.pt, colour = colour) +
     ggplot2::labs(x = NULL, y = ylab) +
     xkdr_theme(16) +
@@ -153,9 +177,9 @@ plot_fit_stat <- function(reg, bd, value, label, ylab, colour, logo, limits = NU
   plotly::ggplotly(p, tooltip = c("x", "y", "text")) |> add_xkdr_branding(logo)
 }
 
-plot_r2 <- function(reg, bd, logo) plot_fit_stat(reg, bd, reg$r2, "R²", "R²", "#3a6fb5", logo, limits = c(0, 1))
+plot_r2 <- function(reg, bd, logo) plot_fit_stat(reg, bd, reg$r2, "R²", "R²", emde_ink, logo, limits = c(0, 1))
 
-plot_rse <- function(reg, bd, logo) plot_fit_stat(reg, bd, sqrt(reg$variance), "RSE", "RSE (percentage points)", "#EE6677", logo)
+plot_rse <- function(reg, bd, logo) plot_fit_stat(reg, bd, sqrt(reg$variance), "RSE", "RSE (percentage points)", emde_coral, logo)
 
 # --- Landing page: R-squared timeline, one row per country (ISO3) ------------
 # regimes: regimes_all(); order: ISO3 codes top to bottom; events: data.frame(label, date)
@@ -170,23 +194,34 @@ plot_timeline <- function(regimes, order, events, logo) {
     dplyr::mutate(row = match(iso3, order), ymin = n - row + 0.06, ymax = n - row + 0.94,
                   text = sprintf("%s (%s)<br>%s to %s<br>R² = %s", country, iso3, format(start_date), format(end_date),
                                  ifelse(is.na(r2), "n/a", sprintf("%.2f", r2))))
-  pal <- c("white", "#d9d6f7", "#9a9be3", "#3a6fb5", "#1d2f66", "#150b34")
+  pal <- c("#e9eef2", "#cfdde7", "#aec8db", "#84aac6", "#5585ad", "#2b5f8a", "#0b3557")
   p <- ggplot2::ggplot(d) +
     ggplot2::geom_rect(ggplot2::aes(xmin = start_date, xmax = xmax, ymin = ymin, ymax = ymax, fill = r2, text = text)) +
-    ggplot2::scale_fill_gradientn(colours = pal, limits = c(0, 1), name = "R²", na.value = "grey85") +
+    ggplot2::scale_fill_gradientn(colours = pal, limits = c(0, 1), name = "R²", na.value = emde_soft) +
     ggplot2::scale_y_continuous(breaks = n - seq_len(n) + 0.5, labels = order, expand = c(0, 0)) +
     ggplot2::scale_x_date(expand = c(0, 0), date_breaks = "5 years", date_labels = "%Y") +
-    ggplot2::labs(x = NULL, y = NULL, title = "Emerging Markets: R² Timeline") +
+    ggplot2::labs(x = NULL, y = NULL, title = "Emerging markets: R² timeline") +
     xkdr_theme(10) +
     ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(), axis.ticks.length.y = ggplot2::unit(0, "cm"))
   if (!is.null(events) && nrow(events) > 0) {
+    events$short <- sub(" \\([A-Za-z]{3} ([0-9]{4})\\)$", " \\1", events$label)
+    # A pale halo under each rule keeps it visible where the fill is dark.
     p <- p +
-      ggplot2::geom_vline(data = events, ggplot2::aes(xintercept = as.numeric(date), colour = label), linetype = "dashed", linewidth = 0.5) +
-      ggplot2::scale_colour_manual(values = rep(unname(tol_bright), length.out = nrow(events)), name = NULL)
+      ggplot2::geom_vline(data = events, ggplot2::aes(xintercept = as.numeric(date)), colour = emde_paper, linewidth = 1.1, alpha = 0.9) +
+      ggplot2::geom_vline(data = events, ggplot2::aes(xintercept = as.numeric(date), colour = short), linetype = "dashed", linewidth = 0.6) +
+      ggplot2::scale_colour_manual(values = rep(timeline_event_cols, length.out = nrow(events)), name = NULL)
   }
   plotly::ggplotly(p, tooltip = "text", height = max(600, 16 * n + 160)) |>
-    plotly::layout(margin = list(b = 190), legend = list(orientation = "h", x = 0, xanchor = "left", y = -0.17, yanchor = "top")) |>
+    plotly::layout(margin = list(b = 160), showlegend = FALSE) |>
     add_xkdr_branding(logo)
+}
+
+# HTML key for the event lines under the timeline, so the plot itself stays clean.
+timeline_key <- function(events) {
+  if (is.null(events) || !nrow(events)) return("")
+  item <- sprintf('<span class="event-key-item"><span class="event-key-line" style="border-top-color:%s"></span>%s</span>',
+                  rep(timeline_event_cols, length.out = nrow(events)), events$label)
+  paste0('<div class="event-key">', paste(item, collapse = ""), '</div>')
 }
 
 # --- Home page: world map of statuses ------------------------------------------
@@ -205,36 +240,64 @@ plot_map <- function(status, k, logo, extra = NULL) {
     extra$text <- sprintf("<b>%s</b> (%s)<br>%s", extra$name, extra$ccy, extra$note)
     extra$href <- ""
   }
-  g <- list(showframe = FALSE, showcoastlines = TRUE, coastlinecolor = "#d0d0d0", projection = list(type = "natural earth"),
-            showland = TRUE, landcolor = "#f3f3f1", showocean = TRUE, oceancolor = "#ffffff", showcountries = TRUE,
-            countrycolor = "#e0e0e0", bgcolor = "rgba(0,0,0,0)", lataxis = list(range = c(-58, 84)))
+  g <- list(showframe = FALSE, showcoastlines = TRUE, coastlinecolor = emde_soft, projection = list(type = "natural earth"),
+            showland = TRUE, landcolor = "#ffffff", showocean = TRUE, oceancolor = emde_paper, showcountries = TRUE,
+            countrycolor = emde_soft, bgcolor = "rgba(0,0,0,0)", lataxis = list(range = c(-58, 84)))
   p <- plotly::plot_geo(height = 520)
   for (grp in intersect(map_extra_order, unique(extra$grp))) {
     d <- extra[extra$grp == grp, , drop = FALSE]; if (!nrow(d)) next
     p <- plotly::add_trace(p, type = "choropleth", locations = d$iso3, locationmode = "ISO-3",
                            z = rep(1, nrow(d)), colorscale = list(list(0, map_extra_cols[[grp]]), list(1, map_extra_cols[[grp]])),
                            showscale = FALSE, text = d$text, hoverinfo = "text", customdata = d$href, name = grp,
-                           showlegend = FALSE, marker = list(line = list(color = "#ffffff", width = 0.6)), zmin = 0, zmax = 1)
+                           showlegend = FALSE, marker = list(line = list(color = emde_paper, width = 0.6)), zmin = 0, zmax = 1)
   }
   for (lv in levels(st$status)) {
     d <- st[st$status == lv, ]; if (!nrow(d)) next
     p <- plotly::add_trace(p, type = "choropleth", locations = d$iso3, locationmode = "ISO-3",
                            z = rep(1, nrow(d)), colorscale = list(list(0, status_cols[[lv]]), list(1, status_cols[[lv]])),
                            showscale = FALSE, text = d$text, hoverinfo = "text", customdata = d$href, name = lv,
-                           showlegend = FALSE, marker = list(line = list(color = "#ffffff", width = 0.6)), zmin = 0, zmax = 1)
+                           showlegend = FALSE, marker = list(line = list(color = status_line_cols[[lv]], width = 0.6)), zmin = 0, zmax = 1)
   }
-  p <- plotly::layout(p, geo = g, margin = list(l = 0, r = 0, t = 0, b = 0), paper_bgcolor = "rgba(0,0,0,0)", font = list(family = emde_font)) |>
+  p <- plotly::layout(p, geo = g, margin = list(l = 0, r = 0, t = 0, b = 0), paper_bgcolor = "rgba(0,0,0,0)",
+                      font = list(family = emde_font, color = emde_ink)) |>
     plotly::config(displaylogo = FALSE, modeBarButtonsToRemove = c("select2d", "lasso2d"))
-  htmlwidgets::onRender(p, "function(el) { el.on('plotly_click', function(d) { var h = d.points[0].customdata; if (h) window.location = h; }); }")
+  htmlwidgets::onRender(p, "
+function(el) {
+  el.on('plotly_click', function(d) { var h = d.points[0].customdata; if (h) window.location = h; });
+  function fitMap() {
+    var w = el.getBoundingClientRect().width;
+    if (!w) return;
+    var h = Math.round(Math.min(520, Math.max(200, w * 0.5)));
+    if (h === el._fitHeight) return;
+    el._fitHeight = h;
+    el.style.height = h + 'px';
+    if (window.Plotly && window.Plotly.relayout) window.Plotly.relayout(el, {height: h});
+  }
+  fitMap();
+  window.addEventListener('resize', fitMap);
+}")
 }
 
 map_legend <- function() {
-  status_labs <- c("New regime: a probability alert fired within the last 26 weeks", "Variance change: only a variance alert fired within the last 26 weeks", "Change likely: probability above the threshold, alert not yet confirmed", "Stable", "Data ended: the BIS no longer publishes a daily rate; not monitored")
+  status_short <- c("New regime", "Variance change", "Change likely", "Stable", "Data ended")
+  status_notes <- c("a probability alert fired within the last 26 weeks",
+                    "only a variance alert fired within the last 26 weeks",
+                    "probability above the threshold, alert not yet confirmed",
+                    "no alert in the last 26 weeks",
+                    "the BIS no longer publishes a daily rate; not monitored")
   extra_cls <- unname(map_extra_css[names(map_extra_labels)])
-  extra_labs <- unname(map_extra_labels)
+  extra_labs <- names(map_extra_labels)
+  extra_notes <- c("one of the four currencies in the basket regression (USD, JPY, EUR, GBP)",
+                   "the New Zealand dollar, against which all returns are measured",
+                   "BIS data available, outside the emerging-market sample")
+  item <- function(cls, label, note) {
+    sprintf('<span class="status-item"><span class="status-badge %s">%s</span><span class="status-note">%s</span></span>',
+            cls, label, note)
+  }
   paste0('<div class="status-legend">',
-         paste(sprintf('<span class="status-badge %s">%s</span>', c("status-new", "status-variance", "status-likely", "status-stable", "status-ended", extra_cls),
-                       c(status_labs, extra_labs)), collapse = ""),
+         paste(c(item(c("status-new", "status-variance", "status-likely", "status-stable", "status-ended", extra_cls),
+                      c(status_short, extra_labs),
+                      c(status_notes, extra_notes))), collapse = ""),
          '</div>')
 }
 
@@ -304,16 +367,16 @@ plot_probability <- function(onl, alerts, bd, bc, logo) {
   k <- bc$alert$k; pk <- paste0("p_change_", k)
   df <- data.frame(date = onl$date, p = onl[[pk]])
   p <- ggplot2::ggplot(df, ggplot2::aes(x = date, y = p)) +
-    ggplot2::geom_hline(yintercept = bc$alert$threshold, colour = "grey70", linewidth = 0.4) +
-    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = "grey50", linetype = "dashed", linewidth = 0.4) +
-    ggplot2::geom_line(linewidth = 2 / ggplot2::.pt, colour = "#2a78d6") +
+    ggplot2::geom_hline(yintercept = bc$alert$threshold, colour = emde_soft, linewidth = 0.4) +
+    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = emde_grey, linetype = "dashed", linewidth = 0.4) +
+    ggplot2::geom_line(linewidth = 2 / ggplot2::.pt, colour = emde_coral) +
     ggplot2::labs(x = NULL, y = sprintf("P(regime younger than %d weeks)", k)) +
     ggplot2::scale_y_continuous(limits = c(0, 1), expand = ggplot2::expansion(mult = c(0.02, 0.04))) +
     xkdr_theme(16)
   a <- alerts[alerts$rule == "probability", ]
   if (nrow(a)) {
     ad <- data.frame(date = a$date, p = a$p, label = sprintf("Alert %s<br>probable start %s", format(a$date), format(a$claimed_start)))
-    p <- p + ggplot2::geom_point(data = ad, ggplot2::aes(x = date, y = p, text = label), colour = "#e34948", size = 2.6, shape = 21, fill = "white", stroke = 1.2)
+    p <- p + ggplot2::geom_point(data = ad, ggplot2::aes(x = date, y = p, text = label), colour = emde_ink, size = 2.6, shape = 21, fill = emde_coral, stroke = 1.2)
   }
   plotly::ggplotly(p, tooltip = c("x", "y", "text")) |> add_xkdr_branding(logo)
 }
@@ -330,7 +393,7 @@ plot_weights_online <- function(reg, onl, regs, bd, logo) {
     w <- rbind(w, o)
   }
   p <- ggplot2::ggplot(w, ggplot2::aes(x = date, y = Weight, colour = Currency, linetype = source)) +
-    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = "grey85", linetype = "dashed", linewidth = 0.35) +
+    ggplot2::geom_vline(xintercept = as.numeric(bd), colour = emde_soft, linetype = "dashed", linewidth = 0.35) +
     ggplot2::geom_line(linewidth = 2 / ggplot2::.pt, alpha = 0.95) +
     ggplot2::scale_colour_manual(values = tol_bright[regs]) +
     ggplot2::scale_linetype_manual(values = c("dated regimes" = "solid", "online filter" = "dotted")) +
@@ -340,7 +403,12 @@ plot_weights_online <- function(reg, onl, regs, bd, logo) {
   ply <- plotly::ggplotly(p, tooltip = c("x", "y", "Currency", "source"))
   for (i in seq_along(ply$x$data)) {
     nm <- ply$x$data[[i]]$name
-    if (!is.null(nm)) ply$x$data[[i]]$name <- gsub("^\\((.*),(.*)\\)$", "\\1, \\2", nm)
+    if (!is.null(nm)) {
+      nm <- gsub("^\\((.*),(.*)\\)$", "\\1, \\2", nm)
+      nm <- sub(", dated regimes$", ", dated", nm)
+      nm <- sub(", online filter$", ", online", nm)
+      ply$x$data[[i]]$name <- nm
+    }
   }
   add_xkdr_branding(ply, logo)
 }
@@ -361,9 +429,9 @@ plot_variance <- function(onl, alerts, bc, logo) {
   df <- rbind(data.frame(date = onl$date, value = onl$var_down, statistic = "fall (band narrowing)"),
               data.frame(date = onl$date, value = onl$var_up, statistic = "rise (band widening)"))
   p <- ggplot2::ggplot(df, ggplot2::aes(x = date, y = value, colour = statistic)) +
-    ggplot2::geom_hline(yintercept = h, colour = "grey70", linewidth = 0.4) +
+    ggplot2::geom_hline(yintercept = h, colour = emde_soft, linewidth = 0.4) +
     ggplot2::geom_line(linewidth = 2 / ggplot2::.pt) +
-    ggplot2::scale_colour_manual(values = c("fall (band narrowing)" = "#1baf7a", "rise (band widening)" = "#eb6834")) +
+    ggplot2::scale_colour_manual(values = c("fall (band narrowing)" = emde_ink, "rise (band widening)" = emde_coral)) +
     ggplot2::labs(x = NULL, y = "CUSUM statistic", colour = NULL) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.02, 0.06))) +
     xkdr_theme(16)
@@ -374,7 +442,7 @@ plot_variance <- function(onl, alerts, bc, logo) {
                      label = sprintf("Variance alert %s<br>variance %s, band %s", format(a$date),
                                      ifelse(a$direction == "fall", "fell", "rose"), ifelse(a$direction == "fall", "narrowed", "widened")))
     p <- p + ggplot2::geom_point(data = ad, ggplot2::aes(x = date, y = value, text = label), inherit.aes = FALSE,
-                                 colour = "#6250d6", size = 2.8, shape = 23, fill = "white", stroke = 1.2)
+                                 colour = emde_ink, size = 2.8, shape = 23, fill = emde_coral, stroke = 1.2)
   }
   plotly::ggplotly(p, tooltip = c("x", "y", "colour", "text")) |> add_xkdr_branding(logo)
 }

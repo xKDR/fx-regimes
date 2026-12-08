@@ -42,7 +42,9 @@ cat(page_toolbar(con, B, ISO3))
 cat(status_text(st, al, bc))
 ```
 
+::: {.lede}
 The basket weights of the `r CCY` are estimated on weekly returns measured against the `r numeraire`, with the US dollar, the yen, the euro and sterling as the basket. Two procedures run on the same data: a retrospective dating that places the breaks between regimes with the whole sample in hand, and an online filter that, each week, gives the probability that a new regime has begun and watches the residual variance for a change in the width of the band. The [methodology](../../methods.qmd) page sets out both. Sample: `r format(rng$start)` to `r format(rng$end)`.
+:::
 
 ## `r CCY`/USD level
 

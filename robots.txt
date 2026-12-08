@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xkdr.github.io/fx-regimes/sitemap.xml
