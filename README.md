@@ -111,7 +111,8 @@ The deployed address is set in two places, and both must agree with the Pages UR
 
 The code is released under the MIT Licence; see `LICENSE`. The site's text, tables
 and figures are released under CC BY 4.0; see `LICENSE-CONTENT.md`. The BIS series
-in `data/raw/` remain subject to the BIS terms of use.
+in `data/raw/` remain subject to the [BIS terms of
+use](https://data.bis.org/help/legal).
 
 ## Citing
 

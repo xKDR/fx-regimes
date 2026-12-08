@@ -33,7 +33,7 @@ Dating is retrospective: it places breaks where they most probably were, given e
 
 ## Data
 
-The inputs are the BIS bilateral exchange rates against the US dollar, sampled weekly. A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.
+The inputs are the BIS bilateral exchange rates against the US dollar (BIS WS_XRU 1.0), sampled weekly. The data are published by the Bank for International Settlements [@bisdata] and are used under the [BIS terms of use](https://data.bis.org/help/legal). A build downloads any series it does not already hold, converts them to returns against the numeraire, re-dates every currency and runs both detectors. The site itself reads only the resulting database, and every figure, table and sentence on these pages is a query against it. Dated regimes, filter output, alerts and statuses are kept for each build, so an earlier vintage can be compared with the present one.
 
 The two download buttons on every page package the output. *Download dataset* gives the status table, the dated regimes and a manifest. *Download code* gives a self-contained bundle for one currency: its inputs, the settings used, a reproduction script and the expected output. The bundles are generated at render time, so they always match the page they sit on.
 
