@@ -9,6 +9,11 @@ in Julia; the pages only read the results.
 
 ## Building the site
 
+The site is rebuilt automatically. `.github/workflows/update.yml` asks BIS once a day whether
+the data changed and stops without touching the site when they did not. The commands below are
+for a local build or a manual rebuild; the scheduled update does not run on a developer's
+machine.
+
 Two commands, run from the repository root:
 
 ```sh
@@ -17,17 +22,22 @@ quarto render                            # render the site from the database
 ```
 
 The first command needs Julia 1.12 and, the first time, an internet connection to install the
-packages listed in `julia/Project.toml` (`FXRegime.jl` is installed from GitHub). It downloads the
-BIS series it does not already have from today (`--refresh-data` forces a download, `--offline`
-never downloads), dates the regimes of every currency in `config.yml`, runs the online filter and
-the variance detector, logs alerts, statuses and revisions, writes the two Atom feeds under
-`feeds/`, one `index.qmd` per country under `countries/` and the sidebar. It takes about half a
-minute on one thread; `JULIA_NUM_THREADS=auto` spreads the countries over the cores.
+packages listed in `julia/Project.toml` (`FXRegime.jl` is installed from GitHub). It downloads
+the BIS series it does not already have from today into `data/raw/bis/` (`--refresh-data`
+forces a download, `--offline` never downloads), dates the regimes of every currency in
+`config.yml`, runs the online filter and the variance detector, logs alerts, statuses and
+revisions, writes the two Atom feeds under `feeds/`, one `index.qmd` per country under
+`countries/` and the sidebar. It takes about half a minute on one thread;
+`JULIA_NUM_THREADS=auto` spreads the countries over the cores. The raw BIS CSVs are downloaded
+by the build and are not committed.
 
-The second command needs R with the packages the pages load (`pacman`, `DBI`, `RSQLite`,
-`jsonlite`, `dplyr`, `ggplot2`, `scales`, `plotly`, `knitr`, `htmlwidgets`); `R/db.R` installs
-`RSQLite` and `DBI` into the user library if they are missing. The pages compute nothing: every
-figure, table and sentence is a query against the database.
+The second command needs R with the packages the pages load, pinned in `renv.lock`. Restore
+them once with `Rscript -e 'renv::restore()'`. The pages compute nothing: every figure, table
+and sentence is a query against the database.
+
+To check for new BIS data without building, run
+`julia --project=julia julia/check_bis.jl` (add `--full` to download everything and compare the
+fingerprint, `--force` to report a change regardless).
 
 ## Where things are
 
@@ -38,9 +48,12 @@ figure, table and sentence is a query against the database.
 - `data/err.sqlite`: the database, not committed. Its schema and invariants are in
   `docs/DATABASE.md`. The online filter output and the alerts are append-only; every build's
   dating and status are kept.
-- `julia/`: `build.jl` (the entry point), `common.jl` (configuration, BIS download, data set,
-  dating table, database layer), `bocpd.jl` and `variance.jl` (the filter and the variance
-  detector, copied verbatim from the research lab), `export.jl` and `reproduce.jl`.
+- `data/bis_state.json`: the fingerprint of the BIS data used by the last successful build.
+  The scheduled update compares new downloads against it.
+- `julia/`: `build.jl` (the entry point), `check_bis.jl` (the change gate), `common.jl`
+  (configuration, BIS download, data set, dating table, database layer), `bocpd.jl` and
+  `variance.jl` (the filter and the variance detector, copied verbatim from the research lab),
+  `export.jl` and `reproduce.jl`.
 - `R/db.R` and `R/plots.R`: the queries and the charts used by the pages.
 - `templates/country.qmd.tpl`: the country page, filled in by the build.
 - `feeds/alerts.xml`, `feeds/revisions.xml`: written by the build from the `alerts` and
@@ -93,15 +106,38 @@ reproduces one currency's dating and filter from the stored returns and writes t
 to `data/export/`. The country pages also offer their dated-regime table and filter output as
 CSV, written next to the page at render time.
 
+## Automated updates
+
+`.github/workflows/update.yml` runs once a day at 20:37 UTC and can be started by hand from the
+Actions tab. It first calls `julia/check_bis.jl`:
+
+- The cheap probe asks BIS for the latest observation of every series in one request. If no
+  configured area has a newer date than `data/bis_state.json` records, the run ends in about a
+  minute.
+- On a Monday, and whenever the probe sees a newer date, it downloads every series and compares
+  a SHA-256 hash of all `(area, date, value)` rows. The hash also catches revisions to older
+  observations, which a date probe cannot see.
+- If the hash changed, the workflow rebuilds the database and the pages, deploys, and only then
+  saves the new state and commits the regenerated country pages and feeds back to `main`.
+
+`data/err.sqlite` is not in git. The workflow restores it from the Actions cache and, when the
+cache is empty, from `err.sqlite.gz` attached to the `state` release. It refuses to build
+without it: a fresh database would silently lose the online history, the alerts and the
+revisions feed. A failed render rolls the database back to its copy from the start of the run.
+
+The release asset is the durable copy. If both the cache and the asset are lost, restore an
+older `err.sqlite` before re-enabling the schedule.
+
+To be told when the workflow stops running, create a check at healthchecks.io and store its
+ping URL as the repository secret `HEALTHCHECK_URL`. The workflow pings it after every
+successful run, including unchanged days; a missing ping sends an email. Failures also open or
+update a GitHub issue titled "Scheduled update failed".
+
 ## Publishing
 
-The site is published from the `gh-pages` branch and served at
-https://xkdr.github.io/fx-regimes/. `_site/` is build output and is not committed.
-
-```sh
-quarto render
-quarto publish gh-pages --no-render
-```
+The site is deployed from the workflow with GitHub's Pages artifact deployment, so nothing is
+pushed to `gh-pages` and `_site/` is not committed. To deploy by hand, run the `update`
+workflow with `force` enabled.
 
 The deployed address is set in two places, and both must agree with the Pages URL:
 `site_url` in `config.yml` (absolute links in the feeds) and `site-url` in `_quarto.yml`
@@ -111,7 +147,7 @@ The deployed address is set in two places, and both must agree with the Pages UR
 
 The code is released under the MIT Licence; see `LICENSE`. The site's text, tables
 and figures are released under CC BY 4.0; see `LICENSE-CONTENT.md`. The BIS series
-in `data/raw/` remain subject to the [BIS terms of
+used to build the site remain subject to the [BIS terms of
 use](https://data.bis.org/help/legal).
 
 ## Citing

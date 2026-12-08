@@ -6,6 +6,7 @@
 # the database and everything derived from it at build or render time
 /data/err.sqlite
 /data/err.sqlite-*
+/data/err.sqlite.bak
 /data/export/
 /data/raw/
 /countries/*/*.csv

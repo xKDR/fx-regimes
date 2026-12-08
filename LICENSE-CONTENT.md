@@ -12,6 +12,6 @@ indicate whether changes were made.
 
 Full licence text: https://creativecommons.org/licenses/by/4.0/legalcode
 
-Not covered by this licence: the BIS bilateral exchange rate series in
-`data/raw/`, which remain subject to the [BIS terms of
+Not covered by this licence: the BIS bilateral exchange rate series used to
+build the site, which remain subject to the [BIS terms of
 use](https://data.bis.org/help/legal), and the XKDR Forum name and logo.
