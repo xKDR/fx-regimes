@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this site or its output, please cite it as below."
+title: "Exchange rate regimes"
+abstract: >-
+  De facto exchange rate regimes for emerging market and developing economy
+  currencies, dated with hindsight and monitored week by week.
+type: software
+authors:
+  - family-names: Shah
+    given-names: Ajay
+    affiliation: "XKDR Forum"
+  - family-names: Hande
+    given-names: Rounak
+    affiliation: "XKDR Forum"
+  - family-names: Patnaik
+    given-names: Ayush
+    affiliation: "XKDR Forum"
+  - family-names: Balasubramaniam
+    given-names: Vimal
+    affiliation: "XKDR Forum"
+version: 1.0.0
+date-released: 2026-12-08
+url: "https://xkdr.github.io/fx-regimes/"
+repository-code: "https://github.com/xKDR/fx-regimes"
+license: MIT
+keywords:
+  - exchange rate regimes
+  - exchange rates
+  - emerging markets
+  - structural breaks
+  - central banking

@@ -107,6 +107,20 @@ The deployed address is set in two places, and both must agree with the Pages UR
 `site_url` in `config.yml` (absolute links in the feeds) and `site-url` in `_quarto.yml`
 (the sitemap and canonical links).
 
+## Licence
+
+The code is released under the MIT Licence; see `LICENSE`. The site's text, tables
+and figures are released under CC BY 4.0; see `LICENSE-CONTENT.md`. The BIS series
+in `data/raw/` remain subject to the BIS terms of use.
+
+## Citing
+
+Citation metadata is in `CITATION.cff`, which GitHub shows as a "Cite this
+repository" button. The same citation appears on the About page. If you publish
+work that uses these regimes, cite the site as:
+
+> XKDR Forum. 2026. *Exchange rate regimes*. https://xkdr.github.io/fx-regimes/.
+
 ## Notifications
 
 `.github/workflows/notify.yml` emails the newest entries of both feeds when started by hand;
