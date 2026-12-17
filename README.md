@@ -118,9 +118,9 @@ CSV, written next to the page at render time.
 
 ## Automated updates
 
-`.github/workflows/update.yml` runs once a week, on Thursday at 20:37 UTC, after the BIS
-release that day (BIS publishes the bilateral exchange rates on Thursdays, 10:00 GMT), and can
-be started by hand from the Actions tab. It first calls `julia/check_bis.jl`:
+`.github/workflows/update.yml` runs once a week, on Thursday at 10:10 UTC, ten minutes after
+the BIS release that day (BIS publishes the bilateral exchange rates on Thursdays, 10:00 GMT),
+and can be started by hand from the Actions tab. It first calls `julia/check_bis.jl`:
 
 - It downloads every series and compares a SHA-256 hash of all `(area, date, value)` rows with
   `data/bis_state.json`. The hash catches both new observations and revisions to older ones,

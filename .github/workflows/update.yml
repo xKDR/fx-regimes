@@ -2,12 +2,12 @@ name: update
 
 # Poll BIS once a week. BIS cannot call GitHub, so the workflow asks whether the data
 # changed and only then rebuilds. BIS publishes the bilateral exchange rates weekly, on
-# Thursdays at 10:00 GMT, so the run is on Thursday evening. Every run downloads every
+# Thursdays at 10:00 GMT, so the run is ten minutes later. Every run downloads every
 # series and compares a fingerprint, which also catches revisions to older observations.
 
 on:
   schedule:
-    - cron: "37 20 * * 4"   # Thursday 20:37 UTC, after the 10:00 GMT BIS release
+    - cron: "10 10 * * 4"   # Thursday 10:10 UTC, ten minutes after the 10:00 GMT BIS release
   workflow_dispatch:
     inputs:
       force:
