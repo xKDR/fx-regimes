@@ -4,7 +4,7 @@
   <subtitle>Online alerts of a likely change in a currency's basket regime or in its residual variance</subtitle>
   <link href="https://xkdr.github.io/fx-regimes/feeds/alerts.xml" rel="self"/>
   <id>https://xkdr.github.io/fx-regimes/feeds/alerts.xml</id>
-  <updated>2026-12-11T00:00:00Z</updated>
+  <updated>2026-12-17T00:00:00Z</updated>
   <author><name>XKDR Forum</name></author>
   <entry>
     <title>Argentina (ARS): variance fell — the band narrowed (alert 2026-12-04)</title>
@@ -12,6 +12,13 @@
     <id>https://xkdr.github.io/fx-regimes/alerts/variance/ARG/2026-12-04</id>
     <updated>2026-12-04T00:00:00Z</updated>
     <summary>ARS: variance fell — the band narrowed (alert 2026-12-04). Rule: variance. The CUSUM statistic for a fall in the residual variance of the ARS crossed its threshold at the 2026-12-04 observation; the change is claimed to lie within the previous 26 weeks, from 2026-06-05.</summary>
+  </entry>
+  <entry>
+    <title>Colombia (COP): variance rose — the band widened (alert 2026-12-04)</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/COL/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/alerts/variance/COL/2026-12-04</id>
+    <updated>2026-12-04T00:00:00Z</updated>
+    <summary>COP: variance rose — the band widened (alert 2026-12-04). Rule: variance. The CUSUM statistic for a rise in the residual variance of the COP crossed its threshold at the 2026-12-04 observation; the change is claimed to lie within the previous 26 weeks, from 2026-06-05.</summary>
   </entry>
   <entry>
     <title>Mexico (MXN): new exchange rate regime likely, 2026-11-20</title>
@@ -698,12 +705,5 @@
     <id>https://xkdr.github.io/fx-regimes/alerts/CHN/2024-05-03</id>
     <updated>2024-05-03T00:00:00Z</updated>
     <summary>CNY: new regime likely (alert 2024-05-03). Rule: probability. Probability 0.537 that the CNY regime changed within the last 26 weeks; most probable start of the new regime 2023-09-22. Alert fired at the 2024-05-03 observation.</summary>
-  </entry>
-  <entry>
-    <title>Ukraine (UAH): variance rose — the band widened (alert 2024-04-26)</title>
-    <link href="https://xkdr.github.io/fx-regimes/countries/UKR/index.html"/>
-    <id>https://xkdr.github.io/fx-regimes/alerts/variance/UKR/2024-04-26</id>
-    <updated>2024-04-26T00:00:00Z</updated>
-    <summary>UAH: variance rose — the band widened (alert 2024-04-26). Rule: variance. The CUSUM statistic for a rise in the residual variance of the UAH crossed its threshold at the 2024-04-26 observation; the change is claimed to lie within the previous 26 weeks, from 2023-10-27.</summary>
   </entry>
 </feed>

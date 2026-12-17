@@ -4,8 +4,29 @@
   <subtitle>Retrospective changes to dated regime breaks and to country statuses between builds</subtitle>
   <link href="https://xkdr.github.io/fx-regimes/feeds/revisions.xml" rel="self"/>
   <id>https://xkdr.github.io/fx-regimes/feeds/revisions.xml</id>
-  <updated>2026-12-11T00:00:00Z</updated>
+  <updated>2026-12-17T00:00:00Z</updated>
   <author><name>XKDR Forum</name></author>
+  <entry>
+    <title>United Arab Emirates (AED): data revision, build of 2026-12-17</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/ARE/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/ARE/2026-12-17/data/</id>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-17, AED: revised BIS data change the recomputed filter output on 10 of 1664 stored weeks from 2026-10-02 (largest difference 0.38 in var_down); stored weeks kept.</summary>
+  </entry>
+  <entry>
+    <title>Colombia (COP): status change, build of 2026-12-17</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/COL/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/COL/2026-12-17/status/StableVariance change</id>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-17, status changed from 'Stable' to 'Variance change'.</summary>
+  </entry>
+  <entry>
+    <title>Russia (RUB): status change, build of 2026-12-17</title>
+    <link href="https://xkdr.github.io/fx-regimes/countries/RUS/index.html"/>
+    <id>https://xkdr.github.io/fx-regimes/revisions/RUS/2026-12-17/status/Variance changeStable</id>
+    <updated>2026-12-17T00:00:00Z</updated>
+    <summary>With the data available on 2026-12-17, status changed from 'Variance change' to 'Stable'.</summary>
+  </entry>
   <entry>
     <title>China (CNY): break added, build of 2026-12-11</title>
     <link href="https://xkdr.github.io/fx-regimes/countries/CHN/index.html"/>
